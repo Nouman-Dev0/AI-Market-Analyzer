@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../providers/listing_provider.dart';
 import '../providers/order_provider.dart';
+import 'home/home_screen.dart';
 import 'listing/my_listings_screen.dart';
 import 'listing/sell_form_screen.dart';
+import 'profile/profile_screen.dart';
+import 'saved/saved_screen.dart';
 
 /// The app after login: four tabs and the round Sell button in the middle.
-///
-/// PARTNER: replace the three _PartnerSlot widgets below with your screens,
-/// one line each: Home, Saved and Profile.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -37,10 +38,10 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _index,
         children: const [
-          _PartnerSlot(label: 'Home'), // PARTNER: HomeScreen()
-          _PartnerSlot(label: 'Saved'), // PARTNER: SavedScreen()
+          HomeScreen(),
+          SavedScreen(),
           MyListingsScreen(),
-          _PartnerSlot(label: 'Profile'), // PARTNER: ProfileScreen()
+          ProfileScreen(),
         ],
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
@@ -62,7 +63,15 @@ class _MainShellState extends State<MainShell> {
         child: Row(
           children: [
             _NavItem(icon: Icons.home_rounded, label: 'Home', selected: _index == 0, onTap: () => setState(() => _index = 0)),
-            _NavItem(icon: Icons.favorite_rounded, label: 'Saved', selected: _index == 1, onTap: () => setState(() => _index = 1)),
+            _NavItem(
+              icon: Icons.favorite_rounded,
+              label: 'Saved',
+              selected: _index == 1,
+              onTap: () {
+                setState(() => _index = 1);
+                context.read<ListingProvider>().loadSaved();
+              },
+            ),
             const SizedBox(width: 64),
             _NavItem(
               icon: Icons.sell_rounded,
@@ -114,28 +123,6 @@ class _NavItem extends StatelessWidget {
               const SizedBox(height: 2),
               Text(label, style: TextStyle(color: color, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Temporary tab body until the partner's screen replaces it.
-class _PartnerSlot extends StatelessWidget {
-  final String label;
-  const _PartnerSlot({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(label)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            '$label screen is built in the partner commit.',
-            textAlign: TextAlign.center,
           ),
         ),
       ),
