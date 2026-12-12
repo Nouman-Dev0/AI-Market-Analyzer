@@ -6,18 +6,23 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'core/constants.dart';
 import 'core/app_theme.dart';
+
 import 'providers/auth_provider.dart';
 import 'providers/listing_provider.dart';
 import 'providers/order_provider.dart';
+
 import 'screens/auth/auth_gate.dart';
+import 'services/service_registry.dart';
+import 'services/firebase_auth_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase before starting the application.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+
+  ServiceRegistry.auth = FirebaseAuthService();
 
   runApp(const LocalLootApp());
 }
@@ -32,17 +37,17 @@ class LocalLootApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthProvider()..init(),
         ),
-
         ChangeNotifierProxyProvider<AuthProvider, ListingProvider>(
           create: (_) => ListingProvider(),
-          update: (_, auth, previous) =>
-              previous!..onUserChanged(auth.user?.id),
+          update: (_, auth, previous) {
+            return previous!..onUserChanged(auth.user?.id);
+          },
         ),
-
         ChangeNotifierProxyProvider<AuthProvider, OrderProvider>(
           create: (_) => OrderProvider(),
-          update: (_, auth, previous) =>
-              previous!..onUserChanged(auth.user?.id),
+          update: (_, auth, previous) {
+            return previous!..onUserChanged(auth.user?.id);
+          },
         ),
       ],
       child: MaterialApp(
