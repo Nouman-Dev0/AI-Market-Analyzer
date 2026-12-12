@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../core/theme/app_colors.dart';
+import '../core/app_colors.dart';
 import '../providers/order_provider.dart';
 import 'listing/my_listings_screen.dart';
 import 'listing/sell_form_screen.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
@@ -31,8 +31,11 @@ class AppTheme {
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.cream,
-      textTheme: GoogleFonts.poppinsTextTheme(base.textTheme)
-          .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
+  textTheme: base.textTheme.apply(
+  fontFamily: GoogleFonts.poppins().fontFamily,
+  bodyColor: AppColors.ink,
+  displayColor: AppColors.ink,
+),
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.forest,
         foregroundColor: AppColors.cream,

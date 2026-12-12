@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../app_colors.dart';
 import 'app_button.dart';
 
 /// Full-screen error with a Try again button. Never show raw error codes.

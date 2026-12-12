@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../app_colors.dart';
 import 'app_button.dart';
 
 /// Icon + one friendly line + optional button, for any empty list.

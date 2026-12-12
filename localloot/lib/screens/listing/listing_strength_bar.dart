@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/app_colors.dart';
 
 /// "Listing strength" bar at the top of the Sell form. It goes up as the
 /// seller fills in optional details.

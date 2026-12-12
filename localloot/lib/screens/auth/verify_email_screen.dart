@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_theme.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/error_state.dart';
 import '../../providers/auth_provider.dart';

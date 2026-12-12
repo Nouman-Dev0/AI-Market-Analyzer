@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants.dart';
-import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
+import '../../core/app_colors.dart';
+import '../../core/app_theme.dart';
 import '../../models/listing.dart';
 
 /// Step 3 of 3: photos, a preview of the card, and the AI notice.

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../app_colors.dart';
 
 /// One button for the whole app.
 /// accent = orange (Sell, approve), outlined = secondary action.
