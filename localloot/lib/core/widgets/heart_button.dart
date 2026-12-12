@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/listing_provider.dart';
-import '../theme/app_colors.dart';
+import '../app_colors.dart';
 
 /// The save (favourite) heart. Used on phone cards, the product page and Saved.
 /// onPhoto: white round button that sits on top of a photo or a light card.
