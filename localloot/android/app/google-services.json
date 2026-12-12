@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "692623089400",
+    "project_id": "localloot-f9c4d",
+    "storage_bucket": "localloot-f9c4d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:692623089400:android:b082dc963f6e2328e6e50d",
+        "android_client_info": {
+          "package_name": "com.example.localloot"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8HLt4XvHIvJ3o6IJfh6yW1qBmLHX2Ny8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,6 +1,9 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_options.dart';
 import 'core/constants.dart';
 import 'core/app_theme.dart';
 import 'providers/auth_provider.dart';
@@ -8,16 +11,13 @@ import 'providers/listing_provider.dart';
 import 'providers/order_provider.dart';
 import 'screens/auth/auth_gate.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // STORAGE / AI DUO: initialise Firebase here and plug in the real services
-  // before runApp (make main async for this). For example:
-  //   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  //   ServiceRegistry.auth = FirebaseAuthService();
-  //   ServiceRegistry.listings = FirestoreListingService();
-  //   ServiceRegistry.orders = FirestoreOrderService();
-  //   ServiceRegistry.reports = AiReportService();
+  // Initialize Firebase before starting the application.
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
   runApp(const LocalLootApp());
 }
@@ -29,15 +29,20 @@ class LocalLootApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
-        // These two clear their data whenever a different person signs in or out.
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider()..init(),
+        ),
+
         ChangeNotifierProxyProvider<AuthProvider, ListingProvider>(
           create: (_) => ListingProvider(),
-          update: (_, auth, previous) => previous!..onUserChanged(auth.user?.id),
+          update: (_, auth, previous) =>
+              previous!..onUserChanged(auth.user?.id),
         ),
+
         ChangeNotifierProxyProvider<AuthProvider, OrderProvider>(
           create: (_) => OrderProvider(),
-          update: (_, auth, previous) => previous!..onUserChanged(auth.user?.id),
+          update: (_, auth, previous) =>
+              previous!..onUserChanged(auth.user?.id),
         ),
       ],
       child: MaterialApp(
