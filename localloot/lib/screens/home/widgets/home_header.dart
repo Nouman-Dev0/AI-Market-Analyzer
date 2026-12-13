@@ -76,12 +76,19 @@ class _HomeHeaderState extends State<HomeHeader> {
                     style: AppTheme.heading(size: 19, color: AppColors.cream),
                   ),
                   const SizedBox(height: 2),
-                  const Text(kTagline, style: TextStyle(color: AppColors.cream, fontSize: 12.5)),
+                  // Must stay on one line: HomeScreen sets the header height
+                  // for exactly two lines of text. Shrinks instead of wrapping.
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(kTagline, maxLines: 1, style: TextStyle(color: AppColors.cream, fontSize: 12.5)),
+                  ),
                 ],
               ),
             ),
             if (city.isNotEmpty)
               Container(
+                // Leaves room for the welcome text when the font is large.
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
                 margin: const EdgeInsets.only(left: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(color: AppColors.emerald, borderRadius: BorderRadius.circular(20)),
@@ -90,7 +97,16 @@ class _HomeHeaderState extends State<HomeHeader> {
                   children: [
                     const Icon(Icons.location_on, size: 14, color: Colors.white),
                     const SizedBox(width: 3),
-                    Text(city, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          city,
+                          maxLines: 1,
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

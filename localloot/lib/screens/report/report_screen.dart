@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_shimmer.dart';
 import '../../models/ai_analysis.dart';
 import '../../models/listing.dart';
+import '../../providers/analysis_provider.dart';
 import '../../services/gemini_service.dart';
 import '../../services/service_registry.dart';
 
@@ -24,8 +26,7 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   late Future<AiAnalysis> _analysis = _load();
 
-  // async, so that an error thrown straight away also ends up in the future.
-  Future<AiAnalysis> _load() async => ServiceRegistry.analysis.analyzeListing(widget.listing.id);
+  Future<AiAnalysis> _load() => context.read<AnalysisProvider>().analyze(widget.listing.id);
 
   void _retry() {
     setState(() {
@@ -90,14 +91,24 @@ class _Report extends StatelessWidget {
   final AiAnalysis analysis;
   const _Report({required this.listing, required this.analysis});
 
-  String get _photoNote {
+  Widget _evidenceNote() {
     final count = analysis.imagesAnalyzed;
     final photos = count == 1 ? '1 photo' : '$count photos';
     return switch (analysis.imageStatus) {
-      ImageStatus.analyzed => 'Based on the listing text and $photos.',
-      ImageStatus.partial =>
-        'Based on the listing text and $photos. Some photos could not be checked.',
-      ImageStatus.unavailable => 'Based on the listing text only. No photos were checked.',
+      ImageStatus.analyzed =>
+        InlineMessage(text: 'Based on the listing text and $photos.', isError: false),
+      ImageStatus.partial => InlineMessage(
+          text: 'Based on the listing text and $photos. Some photos could not be checked.',
+          isError: false,
+        ),
+      ImageStatus.unavailable => const _Section(
+          icon: Icons.image_not_supported_outlined,
+          title: 'Not enough evidence',
+          items: [],
+          emptyText: "No photos were checked, so the phone's appearance could not be assessed. "
+              'Everything below is based only on what the seller wrote.',
+          background: AppColors.orangeSoft,
+        ),
     };
   }
 
@@ -106,29 +117,34 @@ class _Report extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(listing.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        _Summary(listing: listing),
         const SizedBox(height: 12),
-        InlineMessage(text: _photoNote, isError: false),
+        _evidenceNote(),
         _Section(
           icon: Icons.warning_amber_rounded,
           title: 'Possible mismatches',
           items: analysis.possibleMismatches,
-          background: AppColors.orangeSoft,
+          emptyText: 'The AI did not notice any. There may still be some.',
+          background: analysis.possibleMismatches.isEmpty ? Colors.white : AppColors.orangeSoft,
         ),
-        _Section(
-          icon: Icons.photo_camera_outlined,
-          title: 'Seen in the photos',
-          items: analysis.visibleObservations,
-        ),
+        if (analysis.imageStatus != ImageStatus.unavailable)
+          _Section(
+            icon: Icons.photo_camera_outlined,
+            title: 'What the photos appear to show',
+            items: analysis.visibleObservations,
+            emptyText: 'Nothing could be made out clearly.',
+          ),
         _Section(
           icon: Icons.help_outline_rounded,
-          title: 'Claims to confirm with the seller',
+          title: 'Claims that could not be verified',
           items: analysis.unverifiedClaims,
+          emptyText: 'The AI did not list any. Still confirm the details with the seller.',
         ),
         _Section(
           icon: Icons.checklist_rounded,
-          title: 'Check before you buy',
+          title: 'Check in person',
           items: analysis.suggestedChecks,
+          emptyText: 'The AI had no specific suggestions. Still inspect and test the phone.',
         ),
         const Text(
           'These are AI observations and can be wrong. They do not include a price or a verdict. '
@@ -141,23 +157,53 @@ class _Report extends StatelessWidget {
   }
 }
 
-/// One titled list. Takes no space when there is nothing to show.
+/// The phone as the seller describes it. No price, so that the asking price is
+/// never mistaken for an AI estimate.
+class _Summary extends StatelessWidget {
+  final Listing listing;
+  const _Summary({required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    final battery = listing.batteryHealth;
+    final details = [
+      listing.condition,
+      listing.ptaStatus,
+      listing.ageRange,
+      if (battery != null) 'Battery $battery%',
+    ].where((text) => text.isNotEmpty).join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(listing.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        if (details.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('Seller says: $details', style: const TextStyle(color: AppColors.muted)),
+        ],
+      ],
+    );
+  }
+}
+
+/// One titled list, or [emptyText] when there is nothing to list.
 class _Section extends StatelessWidget {
   final IconData icon;
   final String title;
   final List<String> items;
+  final String emptyText;
   final Color background;
 
   const _Section({
     required this.icon,
     required this.title,
     required this.items,
+    required this.emptyText,
     this.background = Colors.white,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
@@ -177,6 +223,11 @@ class _Section extends StatelessWidget {
               Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
             ],
           ),
+          if (items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(emptyText, style: const TextStyle(height: 1.4)),
+            ),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(top: 8),

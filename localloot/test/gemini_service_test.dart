@@ -61,6 +61,13 @@ void main() {
     expect((await service.analyzeListing('abc')).imageStatus, ImageStatus.unavailable);
   });
 
+  test('accepts the largest lists the backend can send', () async {
+    final service = GeminiService(
+      call: (_) async => response({'suggestedChecks': List<Object?>.filled(8, 'x' * 300)}),
+    );
+    expect((await service.analyzeListing('abc')).suggestedChecks, hasLength(8));
+  });
+
   final malformed = <String, Object?>{
     'null': null,
     'a string': 'ok',
@@ -69,6 +76,11 @@ void main() {
     'an unknown image status': response({'imageStatus': 'maybe'}),
     'a missing list': response()..remove('suggestedChecks'),
     'a non-text item': response({'suggestedChecks': <Object?>[1]}),
+    'a blank item': response({'suggestedChecks': <Object?>[' ']}),
+    'text instead of a list': response({'suggestedChecks': 'Test both cameras.'}),
+    'a photo count that is not a whole number': response({'imagesAnalyzed': '3'}),
+    'too many items': response({'suggestedChecks': List<Object?>.filled(9, 'Check it.')}),
+    'an oversized item': response({'suggestedChecks': <Object?>['x' * 501]}),
     'visual claims without photos': response({'imageStatus': 'unavailable', 'imagesAnalyzed': 0}),
     'a status that contradicts the count': response({'imagesAnalyzed': 0}),
     'nothing in any list': response({

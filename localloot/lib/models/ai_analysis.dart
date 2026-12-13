@@ -24,6 +24,11 @@ class AiAnalysis {
   final List<String> unverifiedClaims;
   final List<String> suggestedChecks;
 
+  /// The backend allows 8 items of 300 characters. Masking personal details
+  /// afterwards can make an item a little longer, so the text limit is looser.
+  static const maxItems = 8;
+  static const maxItemLength = 500;
+
   const AiAnalysis({
     required this.listingId,
     required this.imageStatus,
@@ -74,8 +79,10 @@ class AiAnalysis {
 
   static List<String> _readList(Map<Object?, Object?> data, String key) {
     final value = data[key];
-    if (value is! List || value.any((item) => item is! String || item.trim().isEmpty)) {
-      throw FormatException('bad $key');
+    if (value is! List || value.length > maxItems) throw FormatException('bad $key');
+    if (value.any((item) =>
+        item is! String || item.trim().isEmpty || item.length > maxItemLength)) {
+      throw FormatException('bad item in $key');
     }
     return List.unmodifiable(value.cast<String>());
   }

@@ -8,6 +8,7 @@ import 'firebase_options.dart';
 import 'core/constants.dart';
 import 'core/app_theme.dart';
 
+import 'providers/analysis_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/listing_provider.dart';
 import 'providers/order_provider.dart';
@@ -55,6 +56,13 @@ class LocalLootApp extends StatelessWidget {
 
         ChangeNotifierProxyProvider<AuthProvider, OrderProvider>(
           create: (_) => OrderProvider(),
+          update: (_, auth, previous) {
+            return previous!..onUserChanged(auth.user?.id);
+          },
+        ),
+
+        ProxyProvider<AuthProvider, AnalysisProvider>(
+          create: (_) => AnalysisProvider(),
           update: (_, auth, previous) {
             return previous!..onUserChanged(auth.user?.id);
           },
