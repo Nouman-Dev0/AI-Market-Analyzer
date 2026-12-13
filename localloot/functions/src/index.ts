@@ -33,7 +33,14 @@ export const analyzeListing = onCall(
         return document.data();
       },
       takeQuota: (uid) => takeQuota(db, uid),
-      getBucket: () => getStorage().bucket(),
+      getBucket: () => {
+        // The local emulators have no Storage, and waiting for the real one
+        // would use up the time limit. The analysis is then text only.
+        if (process.env.FUNCTIONS_EMULATOR === "true" && !process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+          throw new Error("no Storage emulator");
+        }
+        return getStorage().bucket();
+      },
       getApiKey: () => geminiApiKey.value().trim(),
     });
   },

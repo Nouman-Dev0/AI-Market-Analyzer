@@ -23,7 +23,8 @@ descriptions in `Info.plist`.
 The app holds no AI key and needs no extra run options: use plain `flutter run`.
 It sends a listing id to the `analyzeListing` Cloud Function, which calls Gemini.
 Until that function is deployed, or run locally, the report shows an error.
-Setup, including where the Gemini key goes, is in `functions/README.md`.
+Setup, including where the Gemini key goes and how to run it for free on your own
+computer, is in `functions/README.md`.
 
 Never put a Gemini key in `.env`, `--dart-define` or any Dart file: whatever is
 built into the app can be read by anyone who has the APK.

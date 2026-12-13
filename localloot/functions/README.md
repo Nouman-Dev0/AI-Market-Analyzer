@@ -51,23 +51,27 @@ carries `details.reason`, which `lib/services/gemini_service.dart` turns into an
 
 ## Local use
 
-Works on the free Spark plan. Needs Node 22, Java and `firebase-tools`. The
-emulators start empty, so sign up and create a listing in them first.
+Works on the free Spark plan: everything runs on your computer and nothing is
+deployed. Gemini is still called for real, with your key.
 
-1. `npm ci`
-2. Create `functions/.secret.local` (ignored by git) with one line:
+Once: install Node 22, Android Studio (its Java is used) and the Firebase tools
+(`npm install -g firebase-tools`), run `npm ci` in this folder, and create
+`functions/.secret.local` (ignored by git) with one line:
 
-       GEMINI_API_KEY=your-key
+    GEMINI_API_KEY=your-key
 
-3. From `localloot/`: `npm --prefix functions run build`, then
-   `firebase emulators:start --only functions,firestore,auth --project localloot-f9c4d`
-4. To point the app at the emulators, add this in `main()` after
-   `Firebase.initializeApp`, and do not commit it (`10.0.2.2` is the computer, as
-   seen from the Android emulator):
+Each time, from `localloot/`:
 
-       FirebaseFunctions.instanceFor(region: 'us-central1').useFunctionsEmulator('10.0.2.2', 5001);
-       FirebaseFirestore.instance.useFirestoreEmulator('10.0.2.2', 8080);
-       await FirebaseAuth.instance.useAuthEmulator('10.0.2.2', 9099);
+1. Run `.\local_backend.cmd` and leave its window open.
+2. Run `flutter run --dart-define=USE_EMULATORS=true` on the Android emulator.
+   If the build complains about the Android Gradle Plugin version, add
+   `--android-skip-build-dependency-validation`.
+
+The local database starts empty, so sign up and create a listing first. No email
+is sent: the verification link is printed in the backend window, and opening it
+verifies the account. Stop the backend with Ctrl+C (answer N if Windows asks to
+terminate the batch job) so that accounts and listings are saved in
+`.emulator-data/` for next time. The local database has no security rules.
 
 `npm test` runs the tests. They use fake Gemini answers and need no key.
 

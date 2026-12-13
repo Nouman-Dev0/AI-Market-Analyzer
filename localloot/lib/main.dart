@@ -1,4 +1,8 @@
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -28,12 +32,23 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  if (kDebugMode && const bool.fromEnvironment('USE_EMULATORS')) await _useEmulators();
+
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
   ServiceRegistry.listings = FirestoreListingService();
   ServiceRegistry.analysis = GeminiService();
 
   runApp(const LocalLootApp());
+}
+
+/// For `flutter run --dart-define=USE_EMULATORS=true`: talks to local_backend.cmd
+/// on this computer instead of the real Firebase project. The plugins turn
+/// localhost into 10.0.2.2 on the Android emulator. Ports are in firebase.json.
+Future<void> _useEmulators() async {
+  FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+  FirebaseFunctions.instanceFor(region: 'us-central1').useFunctionsEmulator('localhost', 5001);
+  await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
 }
 
 class LocalLootApp extends StatelessWidget {
