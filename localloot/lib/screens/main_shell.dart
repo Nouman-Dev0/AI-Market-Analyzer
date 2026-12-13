@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +21,8 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  static const _barPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
+
   int _index = 0;
 
   @override
@@ -33,6 +37,9 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final pending = context.watch<OrderProvider>().sellerPendingCount;
+    // Tab labels stop growing at 1.3x, like Flutter's own NavigationBar, and
+    // the bar gets taller to fit them.
+    final labelScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
     return Scaffold(
       body: IndexedStack(
@@ -60,28 +67,33 @@ class _MainShellState extends State<MainShell> {
         color: AppColors.forest,
         shape: const CircularNotchedRectangle(),
         notchMargin: 8,
-        child: Row(
-          children: [
-            _NavItem(icon: Icons.home_rounded, label: 'Home', selected: _index == 0, onTap: () => setState(() => _index = 0)),
-            _NavItem(
-              icon: Icons.favorite_rounded,
-              label: 'Saved',
-              selected: _index == 1,
-              onTap: () {
-                setState(() => _index = 1);
-                context.read<ListingProvider>().loadSaved();
-              },
-            ),
-            const SizedBox(width: 64),
-            _NavItem(
-              icon: Icons.sell_rounded,
-              label: 'My Listings',
-              selected: _index == 2,
-              badge: pending,
-              onTap: () => setState(() => _index = 2),
-            ),
-            _NavItem(icon: Icons.person_rounded, label: 'Profile', selected: _index == 3, onTap: () => setState(() => _index = 3)),
-          ],
+        padding: _barPadding,
+        height: math.max(80, _barPadding.vertical + _NavItem.heightFor(labelScaler)),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: labelScaler),
+          child: Row(
+            children: [
+              _NavItem(icon: Icons.home_rounded, label: 'Home', selected: _index == 0, onTap: () => setState(() => _index = 0)),
+              _NavItem(
+                icon: Icons.favorite_rounded,
+                label: 'Saved',
+                selected: _index == 1,
+                onTap: () {
+                  setState(() => _index = 1);
+                  context.read<ListingProvider>().loadSaved();
+                },
+              ),
+              const SizedBox(width: 64),
+              _NavItem(
+                icon: Icons.sell_rounded,
+                label: 'My Listings',
+                selected: _index == 2,
+                badge: pending,
+                onTap: () => setState(() => _index = 2),
+              ),
+              _NavItem(icon: Icons.person_rounded, label: 'Profile', selected: _index == 3, onTap: () => setState(() => _index = 3)),
+            ],
+          ),
         ),
       ),
     );
@@ -89,6 +101,16 @@ class _MainShellState extends State<MainShell> {
 }
 
 class _NavItem extends StatelessWidget {
+  static const _padding = 6.0;
+  static const _iconSize = 24.0;
+  static const _gap = 2.0;
+  static const _fontSize = 11.0;
+  static const _lineHeight = 1.4;
+
+  /// Height of one tab, rounded up so text rounding cannot overflow it.
+  static double heightFor(TextScaler scaler) =>
+      _padding * 2 + _iconSize + _gap + (scaler.scale(_fontSize) * _lineHeight).ceilToDouble();
+
   final IconData icon;
   final String label;
   final bool selected;
@@ -111,17 +133,25 @@ class _NavItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: _padding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Badge(
                 isLabelVisible: badge > 0,
                 label: Text('$badge'),
-                child: Icon(icon, color: color, size: 24),
+                child: Icon(icon, color: color, size: _iconSize),
               ),
-              const SizedBox(height: 2),
-              Text(label, style: TextStyle(color: color, fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: _gap),
+              // Shrinks a long label to the tab width instead of cutting it off.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(color: color, fontSize: _fontSize, height: _lineHeight),
+                  maxLines: 1,
+                ),
+              ),
             ],
           ),
         ),
