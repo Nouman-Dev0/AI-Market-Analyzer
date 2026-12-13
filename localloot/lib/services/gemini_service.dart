@@ -37,8 +37,7 @@ abstract class AiAnalysisService {
 typedef AnalyzeListingCall = Future<Object?> Function(String listingId);
 
 /// Asks the analyzeListing Cloud Function (see functions/) for the analysis.
-/// With this service the app never holds the Gemini key. It needs the Blaze plan;
-/// see DirectGeminiService for the free plan.
+/// The app never talks to Gemini itself and never holds the Gemini key.
 class GeminiService implements AiAnalysisService {
   /// [call] is only replaced in tests.
   GeminiService({AnalyzeListingCall? call}) : _call = call ?? _callFunction;

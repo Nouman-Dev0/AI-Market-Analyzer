@@ -40,6 +40,10 @@ carries `details.reason`, which `lib/services/gemini_service.dart` turns into an
 
        firebase functions:secrets:set GEMINI_API_KEY --project localloot-f9c4d
 
+   Create a new key for this. Delete any key that was ever in the app, a `.env`
+   file or a chat. The command asks for the value, so it stays out of your shell
+   history.
+
    After changing the key, deploy again so the function picks it up.
 4. Deploy:
 
@@ -47,7 +51,8 @@ carries `details.reason`, which `lib/services/gemini_service.dart` turns into an
 
 ## Local use
 
-Needs Node 22, Java and `firebase-tools`.
+Works on the free Spark plan. Needs Node 22, Java and `firebase-tools`. The
+emulators start empty, so sign up and create a listing in them first.
 
 1. `npm ci`
 2. Create `functions/.secret.local` (ignored by git) with one line:
