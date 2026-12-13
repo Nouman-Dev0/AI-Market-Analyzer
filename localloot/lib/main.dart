@@ -18,7 +18,7 @@ import 'screens/auth/auth_gate.dart';
 import 'services/service_registry.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
-import 'services/gemini_service.dart';
+import 'services/direct_gemini_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,7 +31,8 @@ Future<void> main() async {
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
   ServiceRegistry.listings = FirestoreListingService();
-  ServiceRegistry.analysis = GeminiService();
+  // On the Blaze plan, use GeminiService() instead: it keeps the key on the server.
+  ServiceRegistry.analysis = DirectGeminiService();
 
   runApp(const LocalLootApp());
 }

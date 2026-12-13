@@ -18,6 +18,17 @@ Notes: `google_fonts` downloads the fonts on first run, so the first launch
 needs internet. On iOS, `image_picker` also needs camera and photo-library
 descriptions in `Info.plist`.
 
+## AI key
+
+The AI Deal Report needs a Gemini key:
+
+1. Copy `.env.example` to `.env` and paste the key into it. Git ignores `.env`.
+2. Run `flutter run --dart-define-from-file=.env`. Builds need the same option.
+
+The key is built into the app, so anyone with the APK can read it. Use a key from
+a Google project without billing, and do not publish the app this way. With the
+Blaze plan, deploy `functions/` and use `GeminiService()` in `main.dart` instead.
+
 ## What works now, and what does not
 
 The screens, forms, validation, navigation and state all run. The real
