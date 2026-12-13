@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'auth_service.dart';
+import 'gemini_service.dart';
 import 'listing_service.dart';
 import 'order_service.dart';
 import 'report_service.dart';
@@ -18,6 +19,7 @@ class BackendNotConnectedException implements Exception {
 ///   ServiceRegistry.auth = FirebaseAuthService();
 ///   ServiceRegistry.listings = FirestoreListingService();
 ///   ServiceRegistry.orders = FirestoreOrderService();
+///   ServiceRegistry.analysis = GeminiService();
 ///   ServiceRegistry.reports = AiReportService();
 ///
 /// Until then each call fails with "backend not connected yet", which the
@@ -26,6 +28,10 @@ class ServiceRegistry {
   static AuthService auth = _UnconnectedAuth();
   static ListingService listings = _UnconnectedListings();
   static OrderService orders = _UnconnectedOrders();
+
+  /// AI observations only. [reports] will combine them with the price
+  /// estimator and rule engine once those exist.
+  static AiAnalysisService analysis = _UnconnectedAnalysis();
   static ReportService reports = _UnconnectedReports();
 }
 
@@ -53,6 +59,11 @@ class _UnconnectedListings implements ListingService {
 }
 
 class _UnconnectedOrders implements OrderService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw const BackendNotConnectedException();
+}
+
+class _UnconnectedAnalysis implements AiAnalysisService {
   @override
   dynamic noSuchMethod(Invocation invocation) => throw const BackendNotConnectedException();
 }

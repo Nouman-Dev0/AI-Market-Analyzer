@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
@@ -121,7 +121,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) => _ListingCard(listing: items[i], canManage: isActiveTab),
             ),
     );
@@ -225,7 +225,7 @@ class _ListingCard extends StatelessWidget {
                   : Image.network(
                       listing.photoUrls.first,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
+                      errorBuilder: (_, _, _) => Container(
                         color: AppColors.forestSoft,
                         child: const Icon(Icons.broken_image_outlined, color: AppColors.forest),
                       ),

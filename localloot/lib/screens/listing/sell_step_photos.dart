@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants.dart';
@@ -60,7 +60,7 @@ class SellStepPhotos extends StatelessWidget {
           image: Image.network(
             draft.existingPhotoUrls[i],
             fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
           ),
           onRemove: () {
             draft.existingPhotoUrls.removeAt(i);
@@ -186,7 +186,7 @@ class _PreviewCard extends StatelessWidget {
       photo = SizedBox(
         height: 150,
         width: double.infinity,
-        child: Image.network(draft.existingPhotoUrls.first, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined)),
+        child: Image.network(draft.existingPhotoUrls.first, fit: BoxFit.cover, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
       );
     }
 

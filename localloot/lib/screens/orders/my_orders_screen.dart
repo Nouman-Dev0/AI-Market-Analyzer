@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
@@ -64,7 +64,7 @@ class OrderListView extends StatelessWidget {
           : ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: orders.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) => OrderTile(order: orders[i], role: role),
             ),
     );
@@ -115,7 +115,7 @@ class OrderTile extends StatelessWidget {
                     : Image.network(
                         order.listingPhotoUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(color: AppColors.forestSoft),
+                        errorBuilder: (_, _, _) => Container(color: AppColors.forestSoft),
                       ),
               ),
             ),

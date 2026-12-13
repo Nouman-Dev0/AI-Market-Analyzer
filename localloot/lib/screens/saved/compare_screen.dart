@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants.dart';
 import '../../core/app_colors.dart';
@@ -64,7 +65,7 @@ class CompareScreen extends StatelessWidget {
                         : Image.network(
                             l.photoUrls.first,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(color: AppColors.forestSoft),
+                            errorBuilder: (_, _, _) => Container(color: AppColors.forestSoft),
                           ),
                   ),
                 ),

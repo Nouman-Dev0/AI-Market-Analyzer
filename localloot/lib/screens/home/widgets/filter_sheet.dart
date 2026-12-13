@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants.dart';
@@ -118,7 +118,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               _drop('Age of the phone', _f.ageRange, kAgeRanges, (v) => _f.ageRange = v),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeColor: AppColors.emerald,
+                activeThumbColor: AppColors.emerald,
                 title: const Text('Comes with box and charger'),
                 value: _f.hasBoxAndCharger,
                 onChanged: (v) => setState(() => _f.hasBoxAndCharger = v),

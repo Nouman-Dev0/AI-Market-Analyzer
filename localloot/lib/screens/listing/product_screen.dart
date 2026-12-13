@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -191,7 +191,7 @@ class _GalleryState extends State<_Gallery> {
                 widget.photos[i],
                 fit: BoxFit.cover,
                 width: double.infinity,
-                errorBuilder: (_, __, ___) => Container(
+                errorBuilder: (_, _, _) => Container(
                   color: AppColors.forestSoft,
                   child: const Icon(Icons.broken_image_outlined, size: 48, color: AppColors.forest),
                 ),

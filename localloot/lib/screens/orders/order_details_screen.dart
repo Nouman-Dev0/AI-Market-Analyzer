@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
@@ -177,7 +177,7 @@ class OrderDetailsScreen extends StatelessWidget {
                   height: 260,
                   width: double.infinity,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const SizedBox(
+                  errorBuilder: (_, _, _) => const SizedBox(
                     height: 80,
                     child: Center(child: Text('Receipt could not be loaded.')),
                   ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants.dart';
@@ -76,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         itemCount: count,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (_, i) => chipAt(i),
       ),
     );
@@ -92,7 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sliver: SliverGrid(
             gridDelegate: _gridDelegate,
             delegate: SliverChildBuilderDelegate(
-              (_, __) => const ShimmerBox(height: 240, radius: 16),
+              (_, _) => const ShimmerBox(height: 240, radius: 16),
               childCount: 6,
             ),
           ),
@@ -147,6 +147,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final f = lp.filter;
     final topPadding = MediaQuery.of(context).padding.top;
 
+    // Two lines of text above the search bar, so the height follows the font size.
+    final textScaler = MediaQuery.textScalerOf(context);
+    final headerText = textScaler.scale(19) * 1.4 + 2 + textScaler.scale(12.5) * 1.6;
+
     return Scaffold(
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -158,7 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
               snap: true,
               automaticallyImplyLeading: false,
               backgroundColor: AppColors.forest,
-              toolbarHeight: 126,
+              toolbarHeight: 10 + headerText + 12 + 48 + 10,
               flexibleSpace: Padding(
                 padding: EdgeInsets.fromLTRB(16, topPadding + 10, 16, 10),
                 child: const HomeHeader(),

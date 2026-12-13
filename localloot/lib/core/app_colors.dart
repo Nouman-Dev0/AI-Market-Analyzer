@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Every colour in the app lives here. Text rule: light text on dark
 /// surfaces (forest, emerald), dark text on light ones (cream, white, orange).

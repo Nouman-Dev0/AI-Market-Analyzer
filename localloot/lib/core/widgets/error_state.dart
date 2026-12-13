@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_colors.dart';
 import 'app_button.dart';
@@ -56,7 +56,7 @@ class InlineMessage extends StatelessWidget {
       decoration: BoxDecoration(
         color: isError ? const Color(0xFFFDECEA) : AppColors.emeraldSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,0 +1,7 @@
+node_modules/
+lib/
+*.log
+
+# Local emulator secrets. Never commit these.
+.secret.local
+.env*

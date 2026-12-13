@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants.dart';
 import '../../../core/app_colors.dart';
@@ -40,7 +40,7 @@ class ListingCard extends StatelessWidget {
                       : Image.network(
                           listing.photoUrls.first,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
+                          errorBuilder: (_, _, _) => Container(
                             color: AppColors.forestSoft,
                             child: const Icon(Icons.broken_image_outlined, color: AppColors.forest),
                           ),

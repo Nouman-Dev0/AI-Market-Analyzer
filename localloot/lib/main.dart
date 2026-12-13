@@ -1,5 +1,5 @@
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 
@@ -17,6 +17,7 @@ import 'screens/auth/auth_gate.dart';
 import 'services/service_registry.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
+import 'services/gemini_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ Future<void> main() async {
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
   ServiceRegistry.listings = FirestoreListingService();
+  ServiceRegistry.analysis = GeminiService();
 
   runApp(const LocalLootApp());
 }

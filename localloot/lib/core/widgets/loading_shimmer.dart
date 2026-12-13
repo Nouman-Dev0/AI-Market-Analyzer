@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Grey animated placeholder used instead of a spinner on full screens.
@@ -37,8 +37,8 @@ class ListShimmer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       physics: const NeverScrollableScrollPhysics(),
       itemCount: count,
-      separatorBuilder: (_, __) => const SizedBox(height: 14),
-      itemBuilder: (_, __) => Row(
+      separatorBuilder: (_, _) => const SizedBox(height: 14),
+      itemBuilder: (_, _) => Row(
         children: [
           const ShimmerBox(width: 80, height: 80, radius: 12),
           const SizedBox(width: 12),

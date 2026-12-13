@@ -1,1 +1,35 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"localloot-f9c4d","appId":"1:692623089400:android:b082dc963f6e2328e6e50d","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"localloot-f9c4d","configurations":{"android":"1:692623089400:android:b082dc963f6e2328e6e50d","web":"1:692623089400:web:d0a9c42114578983e6e50d"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "localloot-f9c4d",
+          "appId": "1:692623089400:android:b082dc963f6e2328e6e50d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "localloot-f9c4d",
+          "configurations": {
+            "android": "1:692623089400:android:b082dc963f6e2328e6e50d",
+            "web": "1:692623089400:web:d0a9c42114578983e6e50d"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "*.log", ".secret.local", ".env*", "test", "lib/test"],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ],
+  "emulators": {
+    "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
+    "firestore": { "port": 8080 }
+  }
+}
