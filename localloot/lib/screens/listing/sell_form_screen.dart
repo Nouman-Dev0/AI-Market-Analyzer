@@ -41,7 +41,7 @@ class _SellFormScreenState extends State<SellFormScreen> {
     });
   }
 
-  void _refresh() => setState(() {});
+  void _refresh() => setState(() => _photoError = null);
 
   Future<void> _next() async {
     if (!_keys[_step].currentState!.validate()) return;
@@ -153,7 +153,10 @@ class _SellFormScreenState extends State<SellFormScreen> {
                       child: AppButton(
                         label: 'Back',
                         outlined: true,
-                        onPressed: lp.busy ? null : () => setState(() => _step--),
+                        onPressed: lp.busy ? null : () => setState(() {
+                                  _step--;
+                                  _photoError = null;
+                                }),
                       ),
                     ),
                     const SizedBox(width: 12),

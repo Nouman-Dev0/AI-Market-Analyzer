@@ -14,4 +14,4 @@ call npm --prefix functions run build || exit /b 1
 
 set "IMPORT="
 if exist ".emulator-data\firebase-export-metadata.json" set "IMPORT=--import=.emulator-data"
-call firebase emulators:start --only functions,firestore,auth --project localloot-f9c4d %IMPORT% --export-on-exit=.emulator-data
+call firebase emulators:start --only functions,firestore,auth,storage --project localloot-f9c4d %IMPORT% --export-on-exit=.emulator-data

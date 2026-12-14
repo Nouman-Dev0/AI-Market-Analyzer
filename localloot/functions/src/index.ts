@@ -34,7 +34,7 @@ export const analyzeListing = onCall(
       },
       takeQuota: (uid) => takeQuota(db, uid),
       getBucket: () => {
-        // The local emulators have no Storage, and waiting for the real one
+        // Without the Storage emulator, waiting for the real one
         // would use up the time limit. The analysis is then text only.
         if (process.env.FUNCTIONS_EMULATOR === "true" && !process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
           throw new Error("no Storage emulator");

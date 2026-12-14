@@ -76,6 +76,8 @@ class AppTextField extends StatelessWidget {
         controller: controller,
         initialValue: controller == null ? initialValue : null,
         validator: validator,
+        // Clears an error as soon as it is fixed, without showing new ones early.
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
         keyboardType: keyboardType,
         obscureText: obscureText,
         maxLines: obscureText ? 1 : maxLines,
@@ -114,6 +116,7 @@ class AppDropdown extends StatelessWidget {
         initialValue: value,
         isExpanded: true,
         validator: validator,
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
         decoration: appInputDecoration(label),
         items: items
             .map((e) => DropdownMenuItem<String>(value: e, child: Text(e)))

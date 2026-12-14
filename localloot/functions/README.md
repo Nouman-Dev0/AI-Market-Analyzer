@@ -30,7 +30,7 @@ carries `details.reason`, which `lib/services/gemini_service.dart` turns into an
 
 ## Before the first deploy
 
-1. **Blaze plan.** Cloud Functions, Secret Manager and calls to Gemini do not
+1. **Blaze plan.** Storage, Cloud Functions, Secret Manager and calls to Gemini do not
    work on the Spark plan. Set a budget alert, and a quota on the Gemini key.
 2. **Firestore rules.** The rules are not in this repo. Check in the console that
    clients cannot read or write `aiUsage/{uid}`, or users can reset their own
@@ -75,31 +75,25 @@ terminate the batch job) so that accounts and listings are saved in
 
 `npm test` runs the tests. They use fake Gemini answers and need no key.
 
-## Photos: what is still missing
+## Photos
 
-The app does not upload photos yet, so every analysis is currently text only and
-says so with `imageStatus: "unavailable"`. `photoUrls` is written by the client,
-so the function never reads or fetches it.
-
-Photos are analysed once the app uploads them to the default Storage bucket at:
+The app uploads photos to the default Storage bucket
+(`lib/services/listing_photo_storage.dart`) at:
 
     listing_photos/{sellerId}/{listingId}/{fileName}
 
 - JPEG or PNG, up to 4 MB each. The first 6 by file name are used, 12 MB in total.
-- Delete the file when a photo is removed from the listing. The function analyses
-  whatever is in the folder.
-- Storage rules must let only the seller write there, for example:
+- The function analyses whatever is in the folder, so the app deletes a file when
+  its photo is removed from the listing. It never reads or fetches `photoUrls`,
+  which is written by the client.
+- `storage.rules` lets only the seller write there. Deploy it once the bucket exists:
 
-      match /listing_photos/{sellerId}/{listingId}/{fileName} {
-        allow read: if request.auth != null;
-        allow delete: if request.auth.uid == sellerId;
-        allow create, update: if request.auth.uid == sellerId
-          && request.resource.size <= 4 * 1024 * 1024
-          && request.resource.contentType in ['image/jpeg', 'image/png'];
-      }
+      firebase deploy --only storage --project localloot-f9c4d
 
-No change to the function is needed. GPS and other metadata is removed from
-photos before they are sent to Gemini.
+- Listings posted before uploads existed have no photos and are analysed as text
+  only (`imageStatus: "unavailable"`).
+
+GPS and other metadata is removed from photos before they are sent to Gemini.
 
 ## Cost limits
 
