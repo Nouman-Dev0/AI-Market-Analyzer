@@ -8,6 +8,7 @@ returns AI observations about that listing. It never returns a price or verdict.
   "listingId": "...",
   "imageStatus": "analyzed | partial | unavailable",
   "imagesAnalyzed": 0,
+  "photosShowPhone": false,
   "visibleObservations": [],
   "possibleMismatches": [],
   "unverifiedClaims": [],
@@ -15,7 +16,9 @@ returns AI observations about that listing. It never returns a price or verdict.
 }
 ```
 
-Each list has at most 8 items of at most 300 characters.
+Each list has at most 8 items of at most 300 characters. `photosShowPhone` is false
+when there are photos but none shows a phone. The verdict is decided in the app by
+fixed rules (`lib/services/analyzer_service.dart`).
 
 What it does, in order: checks sign-in and verified email, validates the id,
 loads the listing (it must be active), counts the call against the user's daily

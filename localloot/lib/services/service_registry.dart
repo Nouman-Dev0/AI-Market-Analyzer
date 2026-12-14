@@ -4,6 +4,7 @@ import 'auth_service.dart';
 import 'gemini_service.dart';
 import 'listing_service.dart';
 import 'order_service.dart';
+import 'price_service.dart';
 import 'report_service.dart';
 
 /// Thrown by the placeholder services until the real ones are plugged in.
@@ -32,6 +33,9 @@ class ServiceRegistry {
   /// AI observations only. [reports] will combine them with the price
   /// estimator and rule engine once those exist.
   static AiAnalysisService analysis = _UnconnectedAnalysis();
+
+  /// Needs no backend: the price data is part of the app.
+  static PriceService prices = AssetPriceService();
   static ReportService reports = _UnconnectedReports();
 }
 

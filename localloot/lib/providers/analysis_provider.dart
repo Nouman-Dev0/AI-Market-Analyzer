@@ -1,4 +1,6 @@
 import '../models/ai_analysis.dart';
+import '../models/listing.dart';
+import '../models/price_estimate.dart';
 import '../services/service_registry.dart';
 
 /// AI observations for the report screen; only this class talks to the
@@ -31,6 +33,9 @@ class AnalysisProvider {
     });
     return _running[listingId] = request;
   }
+
+  /// Calculated in the app from reviewed prices, never by the AI.
+  Future<PriceEstimate> estimatePrice(Listing listing) => ServiceRegistry.prices.estimate(listing);
 
   // async, so that an error thrown straight away also ends up in the future.
   Future<AiAnalysis> _request(String listingId) async =>

@@ -173,6 +173,7 @@ test("sends only allowlisted fields and only to Gemini", async () => {
     listingId: LISTING_ID,
     imageStatus: "unavailable",
     imagesAnalyzed: 0,
+    photosShowPhone: false,
     visibleObservations: [],
     ...OUTPUT,
   });
@@ -186,12 +187,13 @@ test("sends photos from this listing's Storage folder, without metadata", async 
     [`listing_photos/seller1/another/1.jpg`]: JPEG,
     "receipts/1.jpg": JPEG,
   });
-  const output = { ...OUTPUT, visibleObservations: ["The back glass shows a scratch."] };
+  const output = { ...OUTPUT, photosShowPhone: true, visibleObservations: ["The back glass shows a scratch."] };
   const { deps, recorded } = setup({ getBucket: () => bucket }, () => geminiReply(output));
   const result = await analyzeListing(request(), deps);
 
   assert.equal(result.imageStatus, "partial"); // the file that is not a photo was skipped
   assert.equal(result.imagesAnalyzed, 1);
+  assert.equal(result.photosShowPhone, true);
   assert.deepEqual(result.visibleObservations, output.visibleObservations);
   const { contents } = JSON.parse(String(recorded.fetches[0].init.body));
   const images = contents[0].parts.filter((part: object) => "inlineData" in part);
@@ -251,6 +253,7 @@ test("rejects malformed Gemini output instead of returning it", async () => {
     "extra field": () => geminiReply({ ...OUTPUT, verdict: "mustBuy" }),
     price: () => geminiReply({ ...OUTPUT, suggestedChecks: ["Offer Rs. 60,000."] }),
     verdict: () => geminiReply({ ...OUTPUT, suggestedChecks: ["This is a good deal."] }),
+    "a photo answer without photos": () => geminiReply({ ...OUTPUT, photosShowPhone: true }),
     "visual claims without photos": () => geminiReply({ ...OUTPUT, visibleObservations: ["No scratches."] }),
   };
   for (const [name, reply] of Object.entries(bad)) {

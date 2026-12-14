@@ -2,7 +2,7 @@
 import { logger } from "firebase-functions";
 import { HttpsError, type FunctionsErrorCode } from "firebase-functions/https";
 
-import { askGemini, GeminiError, type GeminiFailure, type Observations } from "./gemini.js";
+import { askGemini, GeminiError, type Findings, type GeminiFailure } from "./gemini.js";
 import { buildGeminiInput, isEligible, isListingId, type ListingData } from "./listing.js";
 import { errorCode, loadPhotos, type ImageStatus, type PhotoBucket } from "./photos.js";
 
@@ -20,7 +20,7 @@ export interface AnalyzeDeps {
   timeoutMs?: number;
 }
 
-export interface AnalyzeResponse extends Observations {
+export interface AnalyzeResponse extends Findings {
   listingId: string;
   imageStatus: ImageStatus;
   imagesAnalyzed: number;
@@ -72,14 +72,14 @@ async function run({ auth, data }: AnalyzeRequest, deps: AnalyzeDeps): Promise<A
   }
 
   const { photos, status } = await loadPhotos(deps.getBucket, listing.sellerId, listingId);
-  const observations = await askGemini(
+  const findings = await askGemini(
     buildGeminiInput(listing),
     photos,
     deps.getApiKey(),
     deps.fetch,
     deps.timeoutMs,
   );
-  return { listingId, imageStatus: status, imagesAnalyzed: photos.length, ...observations };
+  return { listingId, imageStatus: status, imagesAnalyzed: photos.length, ...findings };
 }
 
 /** Accepts exactly { listingId }, so no listing fields or URLs get through. */

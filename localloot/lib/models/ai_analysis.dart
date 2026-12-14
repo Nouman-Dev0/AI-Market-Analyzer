@@ -13,12 +13,12 @@ enum ImageStatus {
 /// What the AI noticed about one listing. Observations only: the price range
 /// and the verdict in DealReport come from the price estimator and rule engine.
 ///
-/// When those exist, [unverifiedClaims] and [suggestedChecks] can fill
-/// DealReport's unverifiedClaims and checklist.
+/// See analyzer_service.dart for the rules.
 class AiAnalysis {
   final String listingId;
   final ImageStatus imageStatus;
   final int imagesAnalyzed;
+  final bool photosShowPhone; // false without photos, or when none shows a phone
   final List<String> visibleObservations; // always empty without photos
   final List<String> possibleMismatches;
   final List<String> unverifiedClaims;
@@ -33,6 +33,7 @@ class AiAnalysis {
     required this.listingId,
     required this.imageStatus,
     required this.imagesAnalyzed,
+    required this.photosShowPhone,
     required this.visibleObservations,
     required this.possibleMismatches,
     required this.unverifiedClaims,
@@ -56,10 +57,16 @@ class AiAnalysis {
       throw const FormatException('imagesAnalyzed does not match imageStatus');
     }
 
+    final photosShowPhone = data['photosShowPhone'];
+    if (photosShowPhone is! bool || (photosShowPhone && imagesAnalyzed == 0)) {
+      throw const FormatException('bad photosShowPhone');
+    }
+
     final analysis = AiAnalysis(
       listingId: listingId,
       imageStatus: imageStatus,
       imagesAnalyzed: imagesAnalyzed,
+      photosShowPhone: photosShowPhone,
       visibleObservations: _readList(data, 'visibleObservations'),
       possibleMismatches: _readList(data, 'possibleMismatches'),
       unverifiedClaims: _readList(data, 'unverifiedClaims'),
