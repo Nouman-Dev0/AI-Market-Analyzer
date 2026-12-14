@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_colors.dart';
+import '../core/constants.dart';
 import '../providers/listing_provider.dart';
 import '../providers/order_provider.dart';
 import 'home/home_screen.dart';
@@ -30,7 +31,7 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     // Load orders once so the badge on My Listings is right from the start.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<OrderProvider>().load();
+      if (kOrdersEnabled && mounted) context.read<OrderProvider>().load();
     });
   }
 

@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// The server (functions/) uses the Admin SDK, which these rules do not limit.
+// Everything not matched here is denied, including aiUsage: only the server may
+// touch it, or people could reset their own AI limit.
+// Tests: npm --prefix functions run test:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function optionalText(value, max) {
+      return value == null || text(value, max);
+    }
+
+    function price(value) {
+      return value is int && value > 0 && value <= 10000000;
+    }
+
+    // Listings hold the seller's phone number, so only signed-in people read them.
+    match /listings/{listingId} {
+      allow read: if signedIn();
+      allow create: if isUser(request.resource.data.sellerId)
+        && validListing(request.resource.data);
+      allow update: if isUser(resource.data.sellerId)
+        && request.resource.data.sellerId == resource.data.sellerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validListing(request.resource.data);
+      allow delete: if isUser(resource.data.sellerId);
+
+      // Keep in step with Listing.toMap() in lib/models/listing.dart.
+      function validListing(d) {
+        return d.keys().hasOnly(['sellerId', 'sellerName', 'sellerCity', 'sellerPhone',
+            'brand', 'model', 'storage', 'ptaStatus', 'ageRange', 'askingPrice', 'condition',
+            'knownDefects', 'description', 'photoUrls', 'paymentPreferences', 'ram',
+            'originalPrice', 'batteryHealth', 'accessories', 'warranty', 'repairHistory',
+            'reasonForSelling', 'status', 'createdAt'])
+          && text(d.sellerName, 100) && text(d.sellerCity, 50) && text(d.sellerPhone, 20)
+          && text(d.brand, 50) && text(d.model, 100) && d.model.size() > 0
+          && text(d.storage, 20) && text(d.ptaStatus, 30) && text(d.ageRange, 30)
+          && text(d.condition, 30) && text(d.knownDefects, 1000) && text(d.description, 5000)
+          && price(d.askingPrice)
+          && (d.originalPrice == null || price(d.originalPrice))
+          && (d.batteryHealth == null
+            || (d.batteryHealth is int && d.batteryHealth >= 1 && d.batteryHealth <= 100))
+          && d.photoUrls is list && d.photoUrls.size() <= 6
+          && d.paymentPreferences is list && d.paymentPreferences.size() <= 10
+          && d.accessories is list && d.accessories.size() <= 10
+          && optionalText(d.ram, 20) && optionalText(d.warranty, 1000)
+          && optionalText(d.repairHistory, 1000) && optionalText(d.reasonForSelling, 1000)
+          && d.status in ['active', 'sold']
+          && d.createdAt is int;
+      }
+    }
+
+    // Phone number, email and city: only for the person they belong to.
+    match /users/{uid} {
+      allow read: if isUser(uid);
+      allow create: if isUser(uid)
+        && request.resource.data.keys().hasOnly(
+            ['fullName', 'email', 'phone', 'city', 'emailVerified', 'createdAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.get('emailVerified', false) == false
+        && request.resource.data.get('email', request.auth.token.email).lower()
+            == request.auth.token.email.lower();
+      allow update: if isUser(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['fullName', 'phone', 'city'])
+        && validProfile(request.resource.data);
+
+      function validProfile(d) {
+        return text(d.fullName, 100) && text(d.phone, 20) && text(d.city, 50);
+      }
+
+      match /savedListings/{listingId} {
+        allow read, delete: if isUser(uid);
+        allow create, update: if isUser(uid)
+          && request.resource.data.keys().hasOnly(['savedAt'])
+          && request.resource.data.savedAt == request.time;
+      }
+    }
+  }
+}

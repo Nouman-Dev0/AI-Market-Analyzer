@@ -130,4 +130,65 @@ void main() {
   test('says when the prices are samples', () {
     expect(decide(priceMessage: kSamplePriceNotice).concerns.single, contains('sample prices'));
   });
+
+  group('buyer checklist', () {
+    BuyerChecklist build(Map<String, dynamic> data, {bool enoughPrices = true}) => buildChecklist(
+          listing: Listing.fromMap({'askingPrice': 42000, ...data}, 'id'),
+          analysis: const AiAnalysis(
+            listingId: 'id',
+            imageStatus: ImageStatus.unavailable,
+            imagesAnalyzed: 0,
+            photosShowPhone: false,
+            visibleObservations: [],
+            possibleMismatches: [],
+            unverifiedClaims: [],
+            suggestedChecks: ['From the AI.'],
+          ),
+          price: enoughPrices
+              ? const PriceEstimate(
+                  minPrice: 40000,
+                  maxPrice: 50000,
+                  comparableCount: 5,
+                  dataFreshness: 'Prices from Dec 2026',
+                  hasEnoughData: true,
+                )
+              : PriceEstimate.insufficientData(),
+        );
+
+    test('negotiation follows the price', () {
+      String tip(int asking) => build({'askingPrice': asking}).negotiation.first;
+      expect(tip(60000), contains('up to Rs. 50,000'));
+      expect(tip(48000), contains('offer about Rs. 45,000'));
+      expect(tip(42000), contains('already low'));
+    });
+
+    test('gives no price without enough data', () {
+      final c = build({}, enoughPrices: false);
+      expect(c.negotiation.join(), isNot(contains('Rs.')));
+    });
+
+    test('asks only about what the seller left out', () {
+      expect(build({}).questions, hasLength(5));
+      final full = build({
+        'reasonForSelling': 'Upgrade',
+        'repairHistory': 'Never',
+        'batteryHealth': 90,
+        'warranty': 'None',
+        'accessories': ['Box', 'Charger'],
+      });
+      expect(full.questions, hasLength(1));
+      expect(full.negotiation, hasLength(1));
+    });
+
+    test('keeps the AI checks and adds the right PTA check', () {
+      expect(build({'ptaStatus': 'PTA approved'}).tests, ['From the AI.', contains('*#06#')]);
+      expect(build({'ptaStatus': 'Non-PTA'}).tests.last, contains('PTA tax'));
+    });
+
+    test('a very low price and known defects are raised', () {
+      final c = build({'askingPrice': 20000, 'knownDefects': 'Cracked back'});
+      expect(c.questions.first, contains('price lower'));
+      expect(c.negotiation.join(), contains('known defects'));
+    });
+  });
 }

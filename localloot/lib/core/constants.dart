@@ -3,6 +3,10 @@
 const String kAppName = 'LocalLoot';
 const String kTagline = 'Loot smart, not blind.';
 
+/// Buy requests and orders have screens but no backend yet. While this is false
+/// nothing in the app leads to them; buyers call or message the seller instead.
+const bool kOrdersEnabled = false;
+
 const int kMinPhotos = 3;
 const int kMaxPhotos = 6;
 const int kMinPasswordLength = 8;

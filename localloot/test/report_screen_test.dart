@@ -33,6 +33,11 @@ class FakePrices implements PriceService {
   Future<PriceEstimate> estimate(Listing listing) async => answer;
 }
 
+class FailingPrices implements PriceService {
+  @override
+  Future<PriceEstimate> estimate(Listing listing) async => throw Exception('no prices');
+}
+
 PriceEstimate range(int min, int max) => PriceEstimate(
       minPrice: min,
       maxPrice: max,
@@ -179,6 +184,23 @@ void main() {
     }
   });
 
+  for (final lookupFails in [false, true]) {
+    testWidgets('always shows the full checklist (price lookup fails: $lookupFails)', (tester) async {
+      tester.view.physicalSize = const Size(800, 4000); // the whole report at once
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ServiceRegistry.analysis = FakeAnalysis(() async => withPhotos); // no AI suggestions
+      if (lookupFails) ServiceRegistry.prices = FailingPrices();
+      await open(tester);
+      await tester.pump();
+      await tester.pump();
+      for (final title in ['Check in person', 'Ask the seller', 'Negotiation tips', 'Stay safe']) {
+        expect(find.text(title), findsOneWidget);
+      }
+      expect(find.textContaining('busy public place'), findsOneWidget);
+    });
+  }
+
   testWidgets('rebuilding does not ask again', (tester) async {
     final service = FakeAnalysis(() async => textOnly);
     ServiceRegistry.analysis = service;
@@ -230,6 +252,9 @@ void main() {
   });
 
   testWidgets('shows an error and can try again', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000); // the whole report at once
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final service = FakeAnalysis(() async =>
         throw const AiAnalysisException(AiAnalysisError.network, 'Could not reach it.'));
     ServiceRegistry.analysis = service;
@@ -246,6 +271,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pump();
     await tester.pump();
+    await tester.pump(); // the checklist waits for the price, which loads with the report
     expect(find.text('Test both cameras.'), findsOneWidget);
     expect(service.ids, ['abc', 'abc']);
   });

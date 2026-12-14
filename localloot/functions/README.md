@@ -35,10 +35,16 @@ carries `details.reason`, which `lib/services/gemini_service.dart` turns into an
 
 1. **Blaze plan.** Storage, Cloud Functions, Secret Manager and calls to Gemini do not
    work on the Spark plan. Set a budget alert, and a quota on the Gemini key.
-2. **Firestore rules.** The rules are not in this repo. Check in the console that
-   clients cannot read or write `aiUsage/{uid}`, or users can reset their own
-   limit, and that only the seller can write a listing. The function uses the
-   Admin SDK, which ignores rules.
+2. **Firestore rules**, in `firestore.rules`. Only signed-in users can read listings,
+   only the seller can change one, profiles are private, and nobody can reset their
+   own AI limit. This replaces whatever rules the project has now, and needs no paid
+   plan:
+
+       firebase deploy --only firestore:rules --project localloot-f9c4d
+
+   After changing them, or a field in `Listing.toMap()`, run `npm run test:rules`
+   while the local backend is running. The function uses the Admin SDK, which ignores
+   rules.
 3. **The Gemini key**, stored in Secret Manager:
 
        firebase functions:secrets:set GEMINI_API_KEY --project localloot-f9c4d
@@ -74,7 +80,7 @@ The local database starts empty, so sign up and create a listing first. No email
 is sent: the verification link is printed in the backend window, and opening it
 verifies the account. Stop the backend with Ctrl+C (answer N if Windows asks to
 terminate the batch job) so that accounts and listings are saved in
-`.emulator-data/` for next time. The local database has no security rules.
+`.emulator-data/` for next time. The local database uses `firestore.rules` too.
 
 `npm test` runs the tests. They use fake Gemini answers and need no key.
 

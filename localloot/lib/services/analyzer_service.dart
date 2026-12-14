@@ -1,3 +1,4 @@
+import '../core/constants.dart';
 import '../models/ai_analysis.dart';
 import '../models/deal_report.dart';
 import '../models/listing.dart';
@@ -109,6 +110,68 @@ DealVerdict decideVerdict({
     concerns.add('This verdict uses sample prices for testing, so do not rely on it.');
   }
   return DealVerdict(verdict, positives: positives, concerns: concerns);
+}
+
+/// What to do before buying: tests, questions, negotiation and safety.
+class BuyerChecklist {
+  final List<String> tests;
+  final List<String> questions;
+  final List<String> negotiation;
+
+  const BuyerChecklist({required this.tests, required this.questions, required this.negotiation});
+
+  static const safety = [
+    'Meet in a busy public place in daylight, and take someone with you.',
+    'Test the phone fully before you pay. Never pay in advance.',
+    'Make sure the seller has removed their Google or iCloud account.',
+    "Ask for a written receipt with the IMEI and the seller's name.",
+  ];
+}
+
+/// Fits the checklist to this listing: it asks about what the seller left out.
+BuyerChecklist buildChecklist({
+  required Listing listing,
+  required AiAnalysis analysis,
+  required PriceEstimate price,
+}) {
+  final asking = listing.askingPrice;
+  final min = price.minPrice;
+  final max = price.maxPrice;
+  final hasRange = price.hasEnoughData && min != null && max != null;
+  final middle = hasRange ? (min + max) ~/ 2 : 0;
+  final missing = ['Box', 'Charger'].where((item) => !listing.accessories.contains(item));
+
+  return BuyerChecklist(
+    tests: [
+      ...analysis.suggestedChecks,
+      if (listing.ptaStatus == 'Non-PTA')
+        'This phone is not PTA approved, so its SIM may stop working in Pakistan. '
+            'Find out the PTA tax before you decide.'
+      else
+        'Dial *#06# to see the IMEI, then check with PTA that it is approved.',
+    ],
+    questions: [
+      if (hasRange && asking < min) 'Why is the price lower than for similar phones?',
+      if (listing.reasonForSelling == null) 'Why are you selling it?',
+      if (listing.repairHistory == null) 'Has it ever been opened or repaired?',
+      if (listing.batteryHealth == null) 'What is the battery health, and is the battery original?',
+      if (listing.warranty == null) 'Is there any warranty left?',
+      'Do calls, cameras, speakers, charging and the fingerprint or face unlock all work?',
+    ],
+    negotiation: [
+      if (!hasRange)
+        'Compare a few similar phones before you offer a price.'
+      else if (asking > max)
+        'Similar phones cost up to ${formatRs(max)}. Use that to ask for a lower price.'
+      else if (asking > middle)
+        'Similar phones start at ${formatRs(min)}. You could offer about ${formatRs(middle)}.'
+      else
+        'The price is already low, so check the condition before asking for a discount.',
+      if (!_isNone(listing.knownDefects)) 'Ask for less because of the known defects.',
+      if (missing.isNotEmpty)
+        'The seller did not list: ${missing.join(', ').toLowerCase()}. If it is not included, ask for less.',
+    ],
+  );
 }
 
 bool _isNone(String defects) =>

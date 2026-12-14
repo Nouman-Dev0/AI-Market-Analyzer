@@ -163,11 +163,18 @@ class _Report extends StatelessWidget {
           items: analysis.unverifiedClaims,
           emptyText: 'The AI did not list any. Still confirm the details with the seller.',
         ),
-        _Section(
-          icon: Icons.checklist_rounded,
-          title: 'Check in person',
-          items: analysis.suggestedChecks,
-          emptyText: 'The AI had no specific suggestions. Still inspect and test the phone.',
+        FutureBuilder<PriceEstimate>(
+          future: price,
+          builder: (_, snapshot) => snapshot.connectionState == ConnectionState.done
+              ? _Checklist(
+                  checklist: buildChecklist(
+                    listing: listing,
+                    analysis: analysis,
+                    // The advice still helps when there is no price to compare with.
+                    price: snapshot.data ?? PriceEstimate.insufficientData(),
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
         const Text(
           'The observations are from AI and can be wrong. The price range is calculated from '
@@ -176,6 +183,31 @@ class _Report extends StatelessWidget {
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted, fontSize: 12),
         ),
+      ],
+    );
+  }
+}
+
+/// Everything to do before buying.
+class _Checklist extends StatelessWidget {
+  final BuyerChecklist checklist;
+  const _Checklist({required this.checklist});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget section(IconData icon, String title, List<String> items) =>
+        _Section(icon: icon, title: title, items: items, emptyText: '');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 6),
+        Text('Before you buy', style: AppTheme.heading(size: 22)),
+        const SizedBox(height: 10),
+        section(Icons.checklist_rounded, 'Check in person', checklist.tests),
+        section(Icons.question_answer_outlined, 'Ask the seller', checklist.questions),
+        section(Icons.handshake_outlined, 'Negotiation tips', checklist.negotiation),
+        section(Icons.shield_outlined, 'Stay safe', BuyerChecklist.safety),
       ],
     );
   }

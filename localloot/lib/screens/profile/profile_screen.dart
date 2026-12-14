@@ -30,7 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ListingProvider>().loadMyListings();
-      context.read<OrderProvider>().load();
+      if (kOrdersEnabled) context.read<OrderProvider>().load();
     });
   }
 
@@ -146,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       _Stat(label: 'Listed', value: listed),
                       _Stat(label: 'Sold', value: sold),
-                      _Stat(label: 'Bought', value: bought),
+                      if (kOrdersEnabled) _Stat(label: 'Bought', value: bought),
                     ],
                   ),
                 ),
@@ -180,11 +180,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                _MenuTile(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'My Orders',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
-                ),
+                if (kOrdersEnabled)
+                  _MenuTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'My Orders',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
+                  ),
                 _MenuTile(
                   icon: Icons.lock_outline,
                   title: 'Change password',
