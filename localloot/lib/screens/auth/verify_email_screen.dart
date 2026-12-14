@@ -7,7 +7,7 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/error_state.dart';
 import '../../providers/auth_provider.dart';
 
-/// Shown after signup, and after login if the email is still unverified.
+/// Shown after signup only. Logging in needs just the email and password.
 /// The user taps the link in their email, comes back, and presses the button.
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});

@@ -9,7 +9,8 @@ import '../main_shell.dart';
 import 'login_screen.dart';
 import 'verify_email_screen.dart';
 
-/// Decides what to show: login, "verify your email", or the app itself.
+/// Decides what to show: login, "verify your email" (only right after signup),
+/// or the app itself.
 /// The app remembers the user, so login only appears after logout.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -36,7 +37,7 @@ class AuthGate extends StatelessWidget {
 
     final user = auth.user;
     if (user == null) return const LoginScreen();
-    if (!user.emailVerified) return const VerifyEmailScreen();
+    if (auth.awaitingVerification) return const VerifyEmailScreen();
     return const MainShell();
   }
 }

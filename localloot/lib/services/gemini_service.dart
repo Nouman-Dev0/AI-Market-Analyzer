@@ -67,10 +67,14 @@ class GeminiService implements AiAnalysisService {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw _signedOut;
 
+    // The email may have been verified in a browser since login.
+    if (!user.emailVerified) await user.reload();
+
     // Right after the email is verified, the cached token still says it is
     // not, and the function would refuse it. Fetch a new one in that case.
     final token = await user.getIdTokenResult();
-    if (user.emailVerified && token.claims?['email_verified'] != true) {
+    final verified = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
+    if (verified && token.claims?['email_verified'] != true) {
       await user.getIdToken(true);
     }
 
@@ -94,7 +98,7 @@ class GeminiService implements AiAnalysisService {
         return _signedOut;
       case 'email-not-verified':
         return const AiAnalysisException(
-            AiAnalysisError.emailNotVerified, 'Please verify your email first.');
+            AiAnalysisError.emailNotVerified, 'Please verify your email first. Open Profile and tap Verify email.');
       case 'invalid-listing-id':
       case 'listing-not-found':
         return const AiAnalysisException(

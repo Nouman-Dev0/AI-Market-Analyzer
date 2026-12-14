@@ -68,6 +68,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!ok) messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Could not log out.')));
   }
 
+  Future<void> _verifyEmail() async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    // It may have been verified in a browser already.
+    if (!await auth.checkVerified()) {
+      messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Something went wrong.')));
+      return;
+    }
+    if (auth.user?.emailVerified ?? true) return;
+    final ok = await auth.resendVerification();
+    messenger.showSnackBar(SnackBar(
+      content: Text((ok ? auth.info : auth.error) ?? 'Something went wrong.'),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
@@ -107,7 +122,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(user.city, style: const TextStyle(color: AppColors.cream)),
                 const SizedBox(height: 10),
                 if (user.emailVerified)
-                  const StatusChip(label: 'Email verified', background: AppColors.emerald, foreground: Colors.white),
+                  const StatusChip(label: 'Email verified', background: AppColors.emerald, foreground: Colors.white)
+                else
+                  TextButton(
+                    onPressed: _verifyEmail,
+                    child: const Text(
+                      'Verify email',
+                      style: TextStyle(color: AppColors.orange, fontWeight: FontWeight.w700),
+                    ),
+                  ),
               ],
             ),
           ),
