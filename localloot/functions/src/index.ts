@@ -39,7 +39,9 @@ export const analyzeListing = onCall(
         if (process.env.FUNCTIONS_EMULATOR === "true" && !process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
           throw new Error("no Storage emulator");
         }
-        return getStorage().bucket();
+        // The bucket the app uploads to (firebase_options.dart). Named here because
+        // the local emulators default to the older appspot.com name.
+        return getStorage().bucket(`${process.env.GCLOUD_PROJECT}.firebasestorage.app`);
       },
       getApiKey: () => geminiApiKey.value().trim(),
     });

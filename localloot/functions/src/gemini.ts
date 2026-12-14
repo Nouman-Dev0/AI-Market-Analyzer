@@ -2,7 +2,7 @@
 import { MONEY, redactPersonal } from "./listing.js";
 import type { Photo } from "./photos.js";
 
-export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_MODEL = "gemini-3.1-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GEMINI_TIMEOUT_MS = 45_000;
 
