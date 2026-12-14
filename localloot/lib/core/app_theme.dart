@@ -62,30 +62,22 @@ class AppTheme {
   }
 }
 
-/// Small bag-with-tick logo mark. Use onDark: true on dark backgrounds.
+/// The app logo in a circle.
 class LogoMark extends StatelessWidget {
   final double size;
-  final bool onDark;
-  const LogoMark({super.key, this.size = 72, this.onDark = false});
+  const LogoMark({super.key, this.size = 72});
+
+  static const image = AssetImage('assets/images/logo.png');
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: onDark ? AppColors.emerald : AppColors.forest,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.shopping_bag_rounded, color: AppColors.orange, size: size * 0.55),
-          Padding(
-            padding: EdgeInsets.only(top: size * 0.12),
-            child: Icon(Icons.check_rounded, color: AppColors.forest, size: size * 0.26),
-          ),
-        ],
+    return ClipOval(
+      child: Image(
+        image: image,
+        width: size,
+        height: size,
+        filterQuality: FilterQuality.medium,
+        excludeFromSemantics: true, // the app name is always next to it
       ),
     );
   }

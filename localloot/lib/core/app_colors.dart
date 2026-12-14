@@ -6,6 +6,7 @@ class AppColors {
   static const Color forest = Color(0xFF0F3D2E); // top bar, buttons, headings
   static const Color emerald = Color(0xFF1F9D6B); // selected chips, highlights
   static const Color cream = Color(0xFFF4EBD6); // page background
+  static const Color splash = Color(0xFFFAF8F4); // background of the logo images
   static const Color orange = Color(0xFFF9A03F); // Sell button, badges
   static const Color ink = Color(0xFF1A2A24); // main text on light surfaces
   static const Color muted = Color(0xFF5B6B63); // small details

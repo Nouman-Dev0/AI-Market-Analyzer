@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The background of the logo images. Same as AppColors.splash. -->
+    <color name="splash_background">#FAF8F4</color>
+</resources>
