@@ -1,61 +1,73 @@
+
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_shimmer.dart';
-import '../../models/ai_analysis.dart';
+import '../../models/deal_report.dart';
 import '../../models/listing.dart';
-import '../../providers/analysis_provider.dart';
 import '../../services/gemini_service.dart';
 import '../../services/service_registry.dart';
 
-/// Opened by the "AI Deal Report" button on the product page. Shows what the AI
-/// noticed about the listing.
-///
-/// The verdict and price range are not shown yet: they need the price estimator
-/// and rule engine (ReportService.getReport). Add them above the observations.
+/// Displays the combined AI and market-price Deal Report.
 class ReportScreen extends StatefulWidget {
   final Listing listing;
-  const ReportScreen({super.key, required this.listing});
+
+  const ReportScreen({
+    super.key,
+    required this.listing,
+  });
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
 
 class _ReportScreenState extends State<ReportScreen> {
-  late Future<AiAnalysis> _analysis = _load();
+  late Future<DealReport> _report = _load();
 
-  Future<AiAnalysis> _load() => context.read<AnalysisProvider>().analyze(widget.listing.id);
+  Future<DealReport> _load() {
+    return ServiceRegistry.reports.getReport(
+      widget.listing.id,
+    );
+  }
 
   void _retry() {
     setState(() {
-      _analysis = _load();
+      _report = _load();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Deal Report')),
-      body: FutureBuilder<AiAnalysis>(
-        future: _analysis,
+      appBar: AppBar(
+        title: const Text('AI Deal Report'),
+      ),
+      body: FutureBuilder<DealReport>(
+        future: _report,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) return const _Loading();
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _Loading();
+          }
+
           final error = snapshot.error;
+
           if (error != null) {
             return ErrorState(
               message: errorMessage(error),
               onRetry: _canRetry(error) ? _retry : null,
             );
           }
-          return _Report(listing: widget.listing, analysis: snapshot.requireData);
+
+          return _Report(
+            listing: widget.listing,
+            report: snapshot.requireData,
+          );
         },
       ),
     );
   }
 
-  /// Trying again cannot help when the phone is gone or today's limit is used up.
   bool _canRetry(Object error) =>
       error is! AiAnalysisException ||
       (error.error != AiAnalysisError.listingUnavailable &&
@@ -71,7 +83,7 @@ class _Loading extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: const [
         Text(
-          'Checking this listing. It can take up to a minute.',
+          'Preparing your Deal Report. This may take up to a minute.',
           textAlign: TextAlign.center,
           style: TextStyle(color: AppColors.muted),
         ),
@@ -88,28 +100,41 @@ class _Loading extends StatelessWidget {
 
 class _Report extends StatelessWidget {
   final Listing listing;
-  final AiAnalysis analysis;
-  const _Report({required this.listing, required this.analysis});
+  final DealReport report;
+
+  const _Report({
+    required this.listing,
+    required this.report,
+  });
+
+  String _formatPrice(int price) => 'PKR ${price.toString()}';
+
+  Color _verdictColor(Verdict verdict) {
+    switch (verdict) {
+      case Verdict.mustBuy:
+      case Verdict.canBuy:
+        return Colors.green;
+      case Verdict.notRecommended:
+        return Colors.red;
+      case Verdict.insufficientInformation:
+        return Colors.orange;
+    }
+  }
 
   Widget _evidenceNote() {
-    final count = analysis.imagesAnalyzed;
-    final photos = count == 1 ? '1 photo' : '$count photos';
-    return switch (analysis.imageStatus) {
-      ImageStatus.analyzed =>
-        InlineMessage(text: 'Based on the listing text and $photos.', isError: false),
-      ImageStatus.partial => InlineMessage(
-          text: 'Based on the listing text and $photos. Some photos could not be checked.',
-          isError: false,
-        ),
-      ImageStatus.unavailable => const _Section(
-          icon: Icons.image_not_supported_outlined,
-          title: 'Not enough evidence',
-          items: [],
-          emptyText: "No photos were checked, so the phone's appearance could not be assessed. "
-              'Everything below is based only on what the seller wrote.',
-          background: AppColors.orangeSoft,
-        ),
-    };
+    if (report.conditionNotes.isEmpty) {
+      return const InlineMessage(
+        text: 'No additional condition observations were returned. '
+            'This does not guarantee that the phone is defect-free.',
+        isError: false,
+      );
+    }
+
+    return const InlineMessage(
+      text: 'Review the condition observations below before making '
+          'a buying decision.',
+      isError: false,
+    );
   }
 
   @override
@@ -118,54 +143,82 @@ class _Report extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         _Summary(listing: listing),
-        const SizedBox(height: 12),
-        _evidenceNote(),
-        _Section(
-          icon: Icons.warning_amber_rounded,
-          title: 'Possible mismatches',
-          items: analysis.possibleMismatches,
-          emptyText: 'The AI did not notice any. There may still be some.',
-          background: analysis.possibleMismatches.isEmpty ? Colors.white : AppColors.orangeSoft,
+
+        const SizedBox(height: 16),
+
+        _VerdictCard(
+          verdict: report.verdict,
+          color: _verdictColor(report.verdict),
         ),
-        if (analysis.imageStatus != ImageStatus.unavailable)
-          _Section(
-            icon: Icons.photo_camera_outlined,
-            title: 'What the photos appear to show',
-            items: analysis.visibleObservations,
-            emptyText: 'Nothing could be made out clearly.',
-          ),
+
+        const SizedBox(height: 14),
+
+        _PriceCard(
+          askingPrice: listing.askingPrice,
+          minPrice: report.priceRangeMin,
+          maxPrice: report.priceRangeMax,
+          comparableCount: report.comparableCount,
+          dataFreshness: report.dataFreshness,
+          formatPrice: _formatPrice,
+        ),
+
+        const SizedBox(height: 12),
+
+        _evidenceNote(),
+
+        _Section(
+          icon: Icons.visibility_outlined,
+          title: 'AI condition observations',
+          items: report.conditionNotes,
+          emptyText: 'No additional observations were provided.',
+        ),
+
         _Section(
           icon: Icons.help_outline_rounded,
           title: 'Claims that could not be verified',
-          items: analysis.unverifiedClaims,
-          emptyText: 'The AI did not list any. Still confirm the details with the seller.',
+          items: report.unverifiedClaims,
+          emptyText: 'No unverified claims were returned. '
+              'Still confirm the details with the seller.',
         ),
+
         _Section(
           icon: Icons.checklist_rounded,
           title: 'Check in person',
-          items: analysis.suggestedChecks,
-          emptyText: 'The AI had no specific suggestions. Still inspect and test the phone.',
+          items: report.checklist,
+          emptyText: 'No specific checks were suggested. '
+              'Always inspect and test the phone.',
         ),
+
+        const SizedBox(height: 8),
+
         const Text(
-          'These are AI observations and can be wrong. They do not include a price or a verdict. '
-          'Always inspect the phone in person.',
+          'This is an estimated, preliminary buying assessment. '
+          'Market prices are based on available asking-price data, '
+          'not confirmed sales. AI observations can be wrong. '
+          'Always inspect the phone and verify its details in person.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+          style: TextStyle(
+            color: AppColors.muted,
+            fontSize: 12,
+            height: 1.5,
+          ),
         ),
       ],
     );
   }
 }
 
-/// The phone as the seller describes it. No price, so that the asking price is
-/// never mistaken for an AI estimate.
 class _Summary extends StatelessWidget {
   final Listing listing;
-  const _Summary({required this.listing});
+
+  const _Summary({
+    required this.listing,
+  });
 
   @override
   Widget build(BuildContext context) {
     final battery = listing.batteryHealth;
+
     final details = [
       listing.condition,
       listing.ptaStatus,
@@ -176,30 +229,249 @@ class _Summary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(listing.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        Text(
+          listing.title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         if (details.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text('Seller says: $details', style: const TextStyle(color: AppColors.muted)),
+          Text(
+            'Seller says: $details',
+            style: const TextStyle(color: AppColors.muted),
+          ),
         ],
       ],
     );
   }
 }
 
-/// One titled list, or [emptyText] when there is nothing to list.
+class _VerdictCard extends StatelessWidget {
+  final Verdict verdict;
+  final Color color;
+
+  const _VerdictCard({
+    required this.verdict,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    String description;
+
+    switch (verdict) {
+      case Verdict.mustBuy:
+        description =
+            'The asking price is below the available estimated market range. '
+            'Inspect carefully before buying.';
+        break;
+      case Verdict.canBuy:
+        description =
+            'The asking price falls within the estimated market range. '
+            'Compare the phone condition before deciding.';
+        break;
+      case Verdict.notRecommended:
+        description =
+            'The asking price is above the estimated market range. '
+            'Consider negotiating or comparing other listings.';
+        break;
+      case Verdict.insufficientInformation:
+        description =
+            'There is not enough reliable market data to provide a '
+            'price-based buying recommendation.';
+        break;
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: color.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'PRELIMINARY BUYING VERDICT',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.muted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            verdict.label,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            style: const TextStyle(height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceCard extends StatelessWidget {
+  final int askingPrice;
+  final int? minPrice;
+  final int? maxPrice;
+  final int? comparableCount;
+  final String? dataFreshness;
+  final String Function(int) formatPrice;
+
+  const _PriceCard({
+    required this.askingPrice,
+    required this.minPrice,
+    required this.maxPrice,
+    required this.comparableCount,
+    required this.dataFreshness,
+    required this.formatPrice,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasRange = minPrice != null && maxPrice != null;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'MARKET PRICE COMPARISON',
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.muted,
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          _PriceRow(
+            label: 'Seller asking price',
+            value: formatPrice(askingPrice),
+          ),
+
+          const Divider(height: 24),
+
+          if (hasRange) ...[
+            _PriceRow(
+              label: 'Estimated minimum',
+              value: formatPrice(minPrice!),
+            ),
+            const SizedBox(height: 10),
+            _PriceRow(
+              label: 'Estimated maximum',
+              value: formatPrice(maxPrice!),
+            ),
+          ] else
+            const Text(
+              'No reliable market price range is currently available '
+              'for this phone.',
+              style: TextStyle(height: 1.4),
+            ),
+
+          if (comparableCount != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Source advertisements: $comparableCount',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+
+          if (dataFreshness != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Dataset: $dataFreshness',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+              ),
+            ),
+          ],
+
+          if (hasRange) ...[
+            const SizedBox(height: 12),
+            const Text(
+              'This is a model-level asking-price estimate. '
+              'Storage, PTA status and physical condition may differ.',
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PriceRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _PriceRow({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: AppColors.muted),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   final IconData icon;
   final String title;
   final List<String> items;
   final String emptyText;
-  final Color background;
 
   const _Section({
     required this.icon,
     required this.title,
     required this.items,
     required this.emptyText,
-    this.background = Colors.white,
   });
 
   @override
@@ -209,7 +481,7 @@ class _Section extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: background,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),
@@ -220,13 +492,21 @@ class _Section extends StatelessWidget {
             children: [
               Icon(icon, color: AppColors.forest),
               const SizedBox(width: 10),
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
             ],
           ),
           if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(emptyText, style: const TextStyle(height: 1.4)),
+              child: Text(
+                emptyText,
+                style: const TextStyle(height: 1.4),
+              ),
             ),
           for (final item in items)
             Padding(
@@ -235,7 +515,12 @@ class _Section extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('•  '),
-                  Expanded(child: Text(item, style: const TextStyle(height: 1.4))),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: const TextStyle(height: 1.4),
+                    ),
+                  ),
                 ],
               ),
             ),

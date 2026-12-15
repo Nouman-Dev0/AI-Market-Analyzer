@@ -23,6 +23,7 @@ import 'services/service_registry.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
 import 'services/gemini_service.dart';
+import 'services/combined_report_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,12 +33,22 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  if (kDebugMode && const bool.fromEnvironment('USE_EMULATORS')) await _useEmulators();
+  if (kDebugMode &&
+      const bool.fromEnvironment('USE_EMULATORS')) {
+    await _useEmulators();
+  }
 
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
   ServiceRegistry.listings = FirestoreListingService();
   ServiceRegistry.analysis = GeminiService();
+
+  // Connect the combined Deal Report service.
+  ServiceRegistry.reports = CombinedReportService(
+    listings: ServiceRegistry.listings,
+    analysis: ServiceRegistry.analysis,
+    prices: ServiceRegistry.prices,
+  );
 
   runApp(const LocalLootApp());
 }
@@ -47,7 +58,10 @@ Future<void> main() async {
 /// localhost into 10.0.2.2 on the Android emulator. Ports are in firebase.json.
 Future<void> _useEmulators() async {
   FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
-  FirebaseFunctions.instanceFor(region: 'us-central1').useFunctionsEmulator('localhost', 5001);
+
+  FirebaseFunctions.instanceFor(region: 'us-central1')
+      .useFunctionsEmulator('localhost', 5001);
+
   await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
 }
 
