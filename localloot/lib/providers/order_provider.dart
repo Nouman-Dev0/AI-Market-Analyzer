@@ -1,5 +1,5 @@
 
-import 'package:image_picker/image_picker.dart';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -8,44 +8,54 @@ import '../models/order.dart';
 import '../services/order_service.dart';
 import '../services/service_registry.dart';
 
-/// Buy requests, receipts and order status for both roles (buyer and seller).
+/// Buy requests, receipts and order status for both roles.
 class OrderProvider extends ChangeNotifier {
   OrderService get _svc => ServiceRegistry.orders;
+
   String? _userId;
 
-  List<Order> buying = []; // orders where I am the buyer
-  List<Order> selling = []; // orders where I am the seller
+  List<Order> buying = [];
+  List<Order> selling = [];
+
   bool loading = false;
   String? error;
 
   bool busy = false;
   String? actionError;
 
-  /// Seller orders waiting for me (new request or receipt to check).
+  /// Seller orders waiting for a response or receipt review.
   int get sellerPendingCount => selling
-      .where((o) => o.status == OrderStatus.requested || o.status == OrderStatus.receiptUploaded)
+      .where(
+        (order) =>
+            order.status == OrderStatus.requested ||
+            order.status == OrderStatus.receiptUploaded,
+      )
       .length;
 
   Order? byId(String id) {
-    for (final o in [...buying, ...selling]) {
-      if (o.id == id) return o;
+    for (final order in [...buying, ...selling]) {
+      if (order.id == id) return order;
     }
     return null;
   }
 
-  /// True when someone has an unfinished order for this listing.
+  /// Whether someone has an unfinished order for this listing.
   bool hasActiveOrderFor(String listingId) =>
-      selling.any((o) => o.listingId == listingId && o.isActive);
+      selling.any((order) => order.listingId == listingId && order.isActive);
 
   bool buyerHasActiveOrderFor(String listingId) =>
-      buying.any((o) => o.listingId == listingId && o.isActive);
+      buying.any((order) => order.listingId == listingId && order.isActive);
 
   void onUserChanged(String? id) {
     if (id == _userId) return;
+
     _userId = id;
     buying = [];
     selling = [];
     error = null;
+    actionError = null;
+
+    notifyListeners();
   }
 
   Future<void> _fetch() async {
@@ -57,6 +67,7 @@ class OrderProvider extends ChangeNotifier {
     loading = true;
     error = null;
     notifyListeners();
+
     try {
       await _fetch();
     } catch (e) {
@@ -71,6 +82,7 @@ class OrderProvider extends ChangeNotifier {
     busy = true;
     actionError = null;
     notifyListeners();
+
     try {
       await action();
       await _fetch();
@@ -84,20 +96,47 @@ class OrderProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> createOrder(Listing listing) => _act(() async {
-        await _svc.createOrder(listing);
-      });
+  Future<bool> createOrder(Listing listing) {
+    return _act(() async {
+      await _svc.createOrder(listing);
+    });
+  }
 
-  Future<bool> respond(String orderId, {required bool accept}) =>
-      _act(() => _svc.respondToRequest(orderId, accept: accept));
+  Future<bool> respond(String orderId, {required bool accept}) {
+    return _act(() async {
+      await _svc.respondToRequest(orderId, accept: accept);
+    });
+  }
 
-  Future<bool> uploadReceipt(String orderId, XFile receipt) =>
-      _act(() => _svc.uploadReceipt(orderId, receipt));
+  Future<bool> uploadReceipt(String orderId, File receipt) {
+    return _act(() async {
+      await _svc.uploadReceipt(orderId, receipt);
+    });
+  }
 
-  Future<bool> reviewReceipt(String orderId, {required bool approve, String? reason}) =>
-      _act(() => _svc.reviewReceipt(orderId, approve: approve, reason: reason));
+  Future<bool> reviewReceipt(
+    String orderId, {
+    required bool approve,
+    String? reason,
+  }) {
+    return _act(() async {
+      await _svc.reviewReceipt(
+        orderId,
+        approve: approve,
+        reason: reason,
+      );
+    });
+  }
 
-  Future<bool> confirmReceived(String orderId) => _act(() => _svc.confirmReceived(orderId));
+  Future<bool> confirmReceived(String orderId) {
+    return _act(() async {
+      await _svc.confirmReceived(orderId);
+    });
+  }
 
-  Future<bool> cancel(String orderId) => _act(() => _svc.cancelOrder(orderId));
+  Future<bool> cancel(String orderId) {
+    return _act(() async {
+      await _svc.cancelOrder(orderId);
+    });
+  }
 }

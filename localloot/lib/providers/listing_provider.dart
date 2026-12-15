@@ -1,3 +1,6 @@
+
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
@@ -5,10 +8,12 @@ import '../models/listing.dart';
 import '../services/listing_service.dart';
 import '../services/service_registry.dart';
 
-/// Home feed, My Listings and Saved. Screens read the public fields and call
-/// the methods; only this class talks to the ListingService.
+/// Home feed, My Listings and Saved.
+/// Screens read the public fields and call the methods;
+/// only this class talks to the ListingService.
 class ListingProvider extends ChangeNotifier {
   ListingService get _svc => ServiceRegistry.listings;
+
   String? _userId;
 
   // Home feed
@@ -28,31 +33,42 @@ class ListingProvider extends ChangeNotifier {
   bool savedLoading = false;
   String? savedError;
 
-  // Actions (create, edit, delete, ...)
+  // Actions
   bool busy = false;
   String? actionError;
 
   bool isSaved(String id) => savedIds.contains(id);
 
-  /// Called when a different person signs in or out: forget the old data.
+  /// Called when a different person signs in or out.
   void onUserChanged(String? id) {
     if (id == _userId) return;
+
     _userId = id;
+
     feed = [];
     myListings = [];
     saved = [];
     savedIds = {};
+
     feedError = null;
     myError = null;
     savedError = null;
+    actionError = null;
+
     filter = ListingFilter();
+
+    notifyListeners();
   }
 
   Future<void> loadFeed({ListingFilter? newFilter}) async {
-    if (newFilter != null) filter = newFilter;
+    if (newFilter != null) {
+      filter = newFilter;
+    }
+
     feedLoading = true;
     feedError = null;
     notifyListeners();
+
     try {
       feed = await _svc.getListings(filter);
     } catch (e) {
@@ -67,6 +83,7 @@ class ListingProvider extends ChangeNotifier {
     myLoading = true;
     myError = null;
     notifyListeners();
+
     try {
       myListings = await _svc.getMyListings();
     } catch (e) {
@@ -81,9 +98,10 @@ class ListingProvider extends ChangeNotifier {
     savedLoading = true;
     savedError = null;
     notifyListeners();
+
     try {
       saved = await _svc.getSavedListings();
-      savedIds = saved.map((l) => l.id).toSet();
+      savedIds = saved.map((listing) => listing.id).toSet();
     } catch (e) {
       savedError = errorMessage(e);
     } finally {
@@ -92,18 +110,25 @@ class ListingProvider extends ChangeNotifier {
     }
   }
 
-  /// Heart button. Updates the UI at once and undoes it if the backend fails.
+  /// Heart button. Updates the UI immediately and rolls back if backend fails.
   Future<bool> toggleSaved(String id) async {
     final wasSaved = savedIds.contains(id);
+
     if (wasSaved) {
       savedIds.remove(id);
     } else {
       savedIds.add(id);
     }
+
     notifyListeners();
+
     try {
       await _svc.setSaved(id, !wasSaved);
-      if (wasSaved) saved.removeWhere((l) => l.id == id);
+
+      if (wasSaved) {
+        saved.removeWhere((listing) => listing.id == id);
+      }
+
       return true;
     } catch (e) {
       if (wasSaved) {
@@ -111,8 +136,10 @@ class ListingProvider extends ChangeNotifier {
       } else {
         savedIds.remove(id);
       }
+
       actionError = errorMessage(e);
       notifyListeners();
+
       return false;
     }
   }
@@ -121,6 +148,7 @@ class ListingProvider extends ChangeNotifier {
     busy = true;
     actionError = null;
     notifyListeners();
+
     try {
       await action();
       return true;
@@ -133,20 +161,48 @@ class ListingProvider extends ChangeNotifier {
     }
   }
 
+  /// Convert picked XFiles into dart:io Files before sending them
+  /// to the listing service.
+  List<File> _convertPhotos(List<dynamic> photos) {
+    return photos.map((photo) {
+      return File(photo.path as String);
+    }).toList();
+  }
+
   Future<bool> createListing(ListingDraft draft, AppUser seller) {
     return _run(() async {
-      final created = await _svc.createListing(draft.toListing(seller), draft.newPhotos);
+      final photos = _convertPhotos(draft.newPhotos);
+
+      final created = await _svc.createListing(
+        draft.toListing(seller),
+        photos,
+      );
+
       myListings = [created, ...myListings];
     });
   }
 
-  Future<bool> updateListing(Listing existing, ListingDraft draft, AppUser seller) {
+  Future<bool> updateListing(
+    Listing existing,
+    ListingDraft draft,
+    AppUser seller,
+  ) {
     return _run(() async {
+      final photos = _convertPhotos(draft.newPhotos);
+
       final updated = await _svc.updateListing(
-        draft.toListing(seller, id: existing.id, createdAt: existing.createdAt, status: existing.status),
-        draft.newPhotos,
+        draft.toListing(
+          seller,
+          id: existing.id,
+          createdAt: existing.createdAt,
+          status: existing.status,
+        ),
+        photos,
       );
-      myListings = myListings.map((l) => l.id == updated.id ? updated : l).toList();
+
+      myListings = myListings
+          .map((listing) => listing.id == updated.id ? updated : listing)
+          .toList();
     });
   }
 
@@ -160,7 +216,8 @@ class ListingProvider extends ChangeNotifier {
   Future<bool> deleteListing(String id) {
     return _run(() async {
       await _svc.deleteListing(id);
-      myListings = myListings.where((l) => l.id != id).toList();
+      myListings =
+          myListings.where((listing) => listing.id != id).toList();
     });
   }
 }
