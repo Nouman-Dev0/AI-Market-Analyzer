@@ -1,4 +1,5 @@
-import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 
 import '../core/constants.dart';
 import 'app_user.dart';
@@ -156,7 +157,7 @@ class ListingDraft {
 
   // photos: already uploaded (when editing) + newly picked from the phone
   List<String> existingPhotoUrls = [];
-  List<File> newPhotos = [];
+  List<XFile> newPhotos = [];
 
   bool aiConsent = false;
 

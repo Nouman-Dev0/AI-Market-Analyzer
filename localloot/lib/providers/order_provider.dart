@@ -1,4 +1,5 @@
-import 'dart:io';
+
+import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -90,7 +91,7 @@ class OrderProvider extends ChangeNotifier {
   Future<bool> respond(String orderId, {required bool accept}) =>
       _act(() => _svc.respondToRequest(orderId, accept: accept));
 
-  Future<bool> uploadReceipt(String orderId, File receipt) =>
+  Future<bool> uploadReceipt(String orderId, XFile receipt) =>
       _act(() => _svc.uploadReceipt(orderId, receipt));
 
   Future<bool> reviewReceipt(String orderId, {required bool approve, String? reason}) =>

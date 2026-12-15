@@ -54,17 +54,35 @@ Future<void> main() async {
   runApp(const LocalLootApp());
 }
 
-/// For `flutter run --dart-define=USE_EMULATORS=true`: talks to local_backend.cmd
-/// on this computer instead of the real Firebase project. The plugins turn
-/// localhost into 10.0.2.2 on the Android emulator. Ports are in firebase.json.
+/// For local Firebase emulators:
+/// Chrome uses 127.0.0.1.
+/// Android emulator uses 10.0.2.2.
+/// Physical devices can use FIREBASE_EMULATOR_HOST.
 Future<void> _useEmulators() async {
-  FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+  const configuredHost =
+      String.fromEnvironment('FIREBASE_EMULATOR_HOST');
+
+  final host = configuredHost.isNotEmpty
+      ? configuredHost
+      : (kIsWeb ? '127.0.0.1' : '10.0.2.2');
+
+  FirebaseFirestore.instance.useFirestoreEmulator(
+    host,
+    8080,
+  );
 
   FirebaseFunctions.instanceFor(region: 'us-central1')
-      .useFunctionsEmulator('localhost', 5001);
-  await FirebaseStorage.instance.useStorageEmulator('localhost', 9199);
+      .useFunctionsEmulator(host, 5001);
 
-  await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+  await FirebaseStorage.instance.useStorageEmulator(
+    host,
+    9199,
+  );
+
+  await FirebaseAuth.instance.useAuthEmulator(
+    host,
+    9099,
+  );
 }
 
 class LocalLootApp extends StatelessWidget {

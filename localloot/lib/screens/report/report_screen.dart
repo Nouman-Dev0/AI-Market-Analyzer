@@ -2,7 +2,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_colors.dart';
-import '../../core/constants.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_shimmer.dart';
 import '../../models/deal_report.dart';
