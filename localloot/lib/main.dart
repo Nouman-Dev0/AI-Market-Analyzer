@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import 'firebase_options.dart';
 
@@ -61,6 +62,7 @@ Future<void> _useEmulators() async {
 
   FirebaseFunctions.instanceFor(region: 'us-central1')
       .useFunctionsEmulator('localhost', 5001);
+  await FirebaseStorage.instance.useStorageEmulator('localhost', 9199);
 
   await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
 }

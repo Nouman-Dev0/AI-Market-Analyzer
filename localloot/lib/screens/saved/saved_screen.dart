@@ -192,7 +192,7 @@ class _SavedCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     if (gone)
                       const StatusChip(label: 'No longer available', background: Color(0x225B6B63), foreground: AppColors.muted)
-                    else if (!selecting)
+                    else if (kOrdersEnabled && !selecting)
                       TextButton(
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28), tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                         onPressed: () => showBuyRequestSheet(context, listing),

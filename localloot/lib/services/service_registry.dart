@@ -5,6 +5,7 @@ import 'auth_service.dart';
 import 'gemini_service.dart';
 import 'listing_service.dart';
 import 'order_service.dart';
+import 'price_service.dart';
 import 'report_service.dart';
 import 'price_service.dart';
 
@@ -24,6 +25,9 @@ class ServiceRegistry {
 
   /// AI observations.
   static AiAnalysisService analysis = _UnconnectedAnalysis();
+
+  /// Needs no backend: the price data is part of the app.
+  static PriceService prices = AssetPriceService();
 
   /// Combined deal reports.
   static ReportService reports = _UnconnectedReports();

@@ -12,7 +12,7 @@ import '../../providers/order_provider.dart';
 import '../orders/my_orders_screen.dart';
 import 'sell_form_screen.dart';
 
-/// The seller's space: Active, Sold and Orders tabs.
+/// The seller's space: Active and Sold tabs, and Orders when enabled.
 class MyListingsScreen extends StatefulWidget {
   const MyListingsScreen({super.key});
 
@@ -37,7 +37,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
     final sold = lp.myListings.where((l) => l.status == ListingStatus.sold).toList();
 
     return DefaultTabController(
-      length: 3,
+      length: kOrdersEnabled ? 3 : 2,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('My Listings'),
@@ -48,18 +48,19 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
             tabs: [
               const Tab(text: 'Active'),
               const Tab(text: 'Sold'),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('Orders'),
-                    if (pending > 0) ...[
-                      const SizedBox(width: 6),
-                      Badge(label: Text('$pending')),
+              if (kOrdersEnabled)
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Orders'),
+                      if (pending > 0) ...[
+                        const SizedBox(width: 6),
+                        Badge(label: Text('$pending')),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -80,7 +81,7 @@ class _MyListingsScreenState extends State<MyListingsScreen> {
               isActiveTab: false,
               emptyMessage: 'Sold phones will show up here.',
             ),
-            const _SellerOrdersTab(),
+            if (kOrdersEnabled) const _SellerOrdersTab(),
           ],
         ),
       ),

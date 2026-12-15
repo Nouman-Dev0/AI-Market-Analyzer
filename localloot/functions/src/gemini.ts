@@ -2,7 +2,7 @@
 import { MONEY, redactPersonal } from "./listing.js";
 import type { Photo } from "./photos.js";
 
-export const GEMINI_MODEL = "gemini-3.8-flash";
+export const GEMINI_MODEL = "gemini-3.1-flash-lite";
 const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const GEMINI_TIMEOUT_MS = 45_000;
 
@@ -15,6 +15,11 @@ export interface Observations {
   possibleMismatches: string[];
   unverifiedClaims: string[];
   suggestedChecks: string[];
+}
+
+export interface Findings extends Observations {
+  /** Whether any attached photo shows a phone. Always false without photos. */
+  photosShowPhone: boolean;
 }
 
 export type GeminiFailure = "timeout" | "provider" | "invalid-response";
@@ -47,7 +52,8 @@ Lists:
 - unverifiedClaims: seller claims that the listing and photos cannot confirm.
 - suggestedChecks: things the buyer should check in person.`;
 
-const WITH_PHOTOS = "- visibleObservations: what the attached photos clearly show about the phone's exterior.";
+const WITH_PHOTOS = `- visibleObservations: what the attached photos clearly show about the phone's exterior.
+- photosShowPhone: true if at least one photo shows a physical phone, false for screenshots, drawings or other things.`;
 const WITHOUT_PHOTOS = "No photos are available. Do not describe or imply any visual evidence.";
 
 function listNames(hasPhotos: boolean): (keyof Observations)[] {
@@ -78,13 +84,16 @@ export function buildRequest(input: Record<string, unknown>, photos: Photo[]) {
       responseMimeType: "application/json",
       responseJsonSchema: {
         type: "object",
-        properties: Object.fromEntries(
-          names.map((name) => [
-            name,
-            { type: "array", maxItems: MAX_ITEMS, items: { type: "string" } },
-          ]),
-        ),
-        required: names,
+        properties: {
+          ...Object.fromEntries(
+            names.map((name) => [
+              name,
+              { type: "array", maxItems: MAX_ITEMS, items: { type: "string" } },
+            ]),
+          ),
+          ...(photos.length > 0 && { photosShowPhone: { type: "boolean" } }),
+        },
+        required: photos.length > 0 ? [...names, "photosShowPhone"] : names,
         additionalProperties: false,
       },
     },
@@ -97,7 +106,7 @@ export async function askGemini(
   apiKey: string,
   fetchFn: typeof fetch = fetch,
   timeoutMs = GEMINI_TIMEOUT_MS,
-): Promise<Observations> {
+): Promise<Findings> {
   const signal = AbortSignal.timeout(timeoutMs);
   let raw: string;
   try {
@@ -133,7 +142,7 @@ function parseJson(text: string, what: string): unknown {
   }
 }
 
-export function parseResponse(raw: string, hasPhotos: boolean): Observations {
+export function parseResponse(raw: string, hasPhotos: boolean): Findings {
   const envelope = parseJson(raw, "envelope") as {
     candidates?: { finishReason?: unknown; content?: { parts?: { text?: unknown; thought?: unknown }[] } }[];
   } | null;
@@ -153,11 +162,17 @@ export function parseResponse(raw: string, hasPhotos: boolean): Observations {
   }
   const names = listNames(hasPhotos);
   // Also catches visibleObservations when there were no photos to look at.
-  if (Object.keys(output).some((key) => !(names as string[]).includes(key))) {
+  const expected: string[] = hasPhotos ? [...names, "photosShowPhone"] : names;
+  if (Object.keys(output).some((key) => !expected.includes(key))) {
     throw invalid("unexpected field");
   }
+  const { photosShowPhone = false } = output as { photosShowPhone?: unknown };
+  if (typeof photosShowPhone !== "boolean" || (hasPhotos && !("photosShowPhone" in output))) {
+    throw invalid("photosShowPhone is not true or false");
+  }
 
-  const result: Observations = {
+  const result: Findings = {
+    photosShowPhone,
     visibleObservations: [],
     possibleMismatches: [],
     unverifiedClaims: [],

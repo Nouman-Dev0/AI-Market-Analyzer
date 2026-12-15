@@ -1,0 +1,25 @@
+{
+  "sample": true,
+  "records": [
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Like new","price":30000,"date":"2026-12-05","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":26000,"date":"2026-11-12","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":27000,"date":"2026-11-25","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":28000,"date":"2026-12-03","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":27500,"date":"2026-12-09","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Fair","price":22000,"date":"2026-11-18","source":"SAMPLE"},
+    {"brand":"Redmi","model":"12","storage":"128 GB","ptaStatus":"PTA approved","condition":"Fair","price":23000,"date":"2026-12-01","source":"SAMPLE"},
+    {"brand":"Samsung","model":"Galaxy A52","storage":"128 GB","ptaStatus":"PTA approved","condition":"Like new","price":50000,"date":"2026-12-02","source":"SAMPLE"},
+    {"brand":"Samsung","model":"Galaxy A52","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":43000,"date":"2026-11-10","source":"SAMPLE"},
+    {"brand":"Samsung","model":"Galaxy A52","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":45000,"date":"2026-11-28","source":"SAMPLE"},
+    {"brand":"Samsung","model":"Galaxy A52","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":46000,"date":"2026-12-07","source":"SAMPLE"},
+    {"brand":"Samsung","model":"Galaxy A52","storage":"128 GB","ptaStatus":"PTA approved","condition":"Fair","price":38000,"date":"2026-11-20","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":90000,"date":"2026-11-15","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":94000,"date":"2026-11-30","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"PTA approved","condition":"Good","price":97000,"date":"2026-12-08","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"PTA approved","condition":"Like new","price":105000,"date":"2026-12-04","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"Non-PTA","condition":"Good","price":60000,"date":"2026-11-16","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"Non-PTA","condition":"Good","price":63000,"date":"2026-11-29","source":"SAMPLE"},
+    {"brand":"Apple","model":"iPhone 11","storage":"128 GB","ptaStatus":"Non-PTA","condition":"Good","price":65000,"date":"2026-12-06","source":"SAMPLE"},
+    {"brand":"Infinix","model":"Hot 40","storage":"256 GB","ptaStatus":"PTA approved","condition":"Good","price":32000,"date":"2026-12-01","source":"SAMPLE"}
+  ]
+}

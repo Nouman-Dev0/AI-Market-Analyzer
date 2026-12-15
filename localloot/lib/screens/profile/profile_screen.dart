@@ -30,7 +30,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<ListingProvider>().loadMyListings();
-      context.read<OrderProvider>().load();
+      if (kOrdersEnabled) context.read<OrderProvider>().load();
     });
   }
 
@@ -66,6 +66,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await auth.signOut();
     if (!ok) messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Could not log out.')));
+  }
+
+  Future<void> _verifyEmail() async {
+    final auth = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    // It may have been verified in a browser already.
+    if (!await auth.checkVerified()) {
+      messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Something went wrong.')));
+      return;
+    }
+    if (auth.user?.emailVerified ?? true) return;
+    final ok = await auth.resendVerification();
+    messenger.showSnackBar(SnackBar(
+      content: Text((ok ? auth.info : auth.error) ?? 'Something went wrong.'),
+    ));
   }
 
   @override
@@ -107,7 +122,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text(user.city, style: const TextStyle(color: AppColors.cream)),
                 const SizedBox(height: 10),
                 if (user.emailVerified)
-                  const StatusChip(label: 'Email verified', background: AppColors.emerald, foreground: Colors.white),
+                  const StatusChip(label: 'Email verified', background: AppColors.emerald, foreground: Colors.white)
+                else
+                  TextButton(
+                    onPressed: _verifyEmail,
+                    child: const Text(
+                      'Verify email',
+                      style: TextStyle(color: AppColors.orange, fontWeight: FontWeight.w700),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -123,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     children: [
                       _Stat(label: 'Listed', value: listed),
                       _Stat(label: 'Sold', value: sold),
-                      _Stat(label: 'Bought', value: bought),
+                      if (kOrdersEnabled) _Stat(label: 'Bought', value: bought),
                     ],
                   ),
                 ),
@@ -157,11 +180,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                _MenuTile(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'My Orders',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
-                ),
+                if (kOrdersEnabled)
+                  _MenuTile(
+                    icon: Icons.receipt_long_outlined,
+                    title: 'My Orders',
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
+                  ),
                 _MenuTile(
                   icon: Icons.lock_outline,
                   title: 'Change password',

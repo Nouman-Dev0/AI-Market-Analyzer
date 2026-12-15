@@ -117,7 +117,7 @@ class ProductScreen extends StatelessWidget {
                 else
                   Row(
                     children: [
-                      if (!isOwn) ...[
+                      if (kOrdersEnabled && !isOwn) ...[
                         Expanded(
                           child: AppButton(
                             label: 'Buy request',
@@ -128,7 +128,7 @@ class ProductScreen extends StatelessWidget {
                         const SizedBox(width: 12),
                       ],
                       Expanded(
-                        flex: isOwn ? 1 : 2,
+                        flex: 2,
                         child: AppButton(
                           label: 'AI Deal Report',
                           accent: true,

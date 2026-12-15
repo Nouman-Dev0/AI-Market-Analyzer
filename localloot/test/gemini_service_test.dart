@@ -12,6 +12,7 @@ Map<Object?, Object?> response([Map<String, Object?> changes = const {}]) => <Ob
       'listingId': 'abc',
       'imageStatus': 'analyzed',
       'imagesAnalyzed': 3,
+      'photosShowPhone': true,
       'visibleObservations': <Object?>['Scratch on the back glass.'],
       'possibleMismatches': <Object?>[],
       'unverifiedClaims': <Object?>['Battery health is claimed by the seller.'],
@@ -55,6 +56,7 @@ void main() {
       call: (_) async => response({
         'imageStatus': 'unavailable',
         'imagesAnalyzed': 0,
+        'photosShowPhone': false,
         'visibleObservations': <Object?>[],
       }),
     );
@@ -74,6 +76,7 @@ void main() {
     'an empty map': <Object?, Object?>{},
     'another listing': response({'listingId': 'other'}),
     'an unknown image status': response({'imageStatus': 'maybe'}),
+    'a missing photo answer': response()..remove('photosShowPhone'),
     'a missing list': response()..remove('suggestedChecks'),
     'a non-text item': response({'suggestedChecks': <Object?>[1]}),
     'a blank item': response({'suggestedChecks': <Object?>[' ']}),
@@ -81,7 +84,8 @@ void main() {
     'a photo count that is not a whole number': response({'imagesAnalyzed': '3'}),
     'too many items': response({'suggestedChecks': List<Object?>.filled(9, 'Check it.')}),
     'an oversized item': response({'suggestedChecks': <Object?>['x' * 501]}),
-    'visual claims without photos': response({'imageStatus': 'unavailable', 'imagesAnalyzed': 0}),
+    'visual claims without photos': response(
+        {'imageStatus': 'unavailable', 'imagesAnalyzed': 0, 'photosShowPhone': false}),
     'a status that contradicts the count': response({'imagesAnalyzed': 0}),
     'nothing in any list': response({
       'visibleObservations': <Object?>[],

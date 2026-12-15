@@ -70,6 +70,8 @@ class SellStepCondition extends StatelessWidget {
           },
         ),
         AppTextField(
+          // A new key drops the old error when the box above is ticked.
+          key: ValueKey(draft.noDefects),
           label: 'Known defects *',
           hint: 'Scratches, cracks, dead pixels, speaker issue...',
           initialValue: draft.defects,
@@ -95,6 +97,7 @@ class SellStepCondition extends StatelessWidget {
         const SizedBox(height: 8),
         FormField<List<String>>(
           initialValue: draft.paymentPreferences,
+          autovalidateMode: AutovalidateMode.onUserInteractionIfError,
           validator: (_) => draft.paymentPreferences.isEmpty ? 'Pick at least one option' : null,
           builder: (state) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -5,11 +5,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/listing.dart';
+import 'listing_photo_storage.dart';
 import 'listing_service.dart';
 
 class FirestoreListingService implements ListingService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final ListingPhotoStorage _photos = ListingPhotoStorage();
 
   CollectionReference<Map<String, dynamic>> get _listings =>
       _firestore.collection('listings');
@@ -196,17 +198,27 @@ class FirestoreListingService implements ListingService {
         );
       }
 
-      // Photos are not uploaded on the Firebase Spark plan.
+      // Photos first, so a listing never appears without them.
       final document = _listings.doc();
+      final newUrls = await _photos.upload(
+        sellerId: _userId,
+        listingId: document.id,
+        photos: photos,
+      );
 
       final data = listing.toMap();
+      data['photoUrls'] = [...listing.photoUrls, ...newUrls];
 
-      // Keep only photo URLs already present in the Listing object.
-      data['photoUrls'] = listing.photoUrls;
-
-      await document.set(data);
+      try {
+        await document.set(data);
+      } catch (_) {
+        await _photos.delete(newUrls);
+        rethrow;
+      }
 
       return Listing.fromMap(data, document.id);
+    } on PhotoUploadException {
+      rethrow;
     } catch (e) {
       throw Exception('Could not create listing: $e');
     }
@@ -231,13 +243,29 @@ class FirestoreListingService implements ListingService {
         throw Exception('You are not allowed to edit this listing.');
       }
 
-      // New photos are not uploaded on the Firebase Spark plan.
-      final data = listing.toMap();
-      data['photoUrls'] = listing.photoUrls;
+      final newUrls = await _photos.upload(
+        sellerId: _userId,
+        listingId: listing.id,
+        photos: newPhotos,
+      );
 
-      await document.update(data);
+      final data = listing.toMap();
+      data['photoUrls'] = [...listing.photoUrls, ...newUrls];
+
+      try {
+        await document.update(data);
+      } catch (_) {
+        await _photos.delete(newUrls);
+        rethrow;
+      }
+
+      // Only now is it safe to delete the photos the seller removed.
+      final oldUrls = List<String>.from(existingData['photoUrls'] ?? const []);
+      await _photos.delete(oldUrls.where((url) => !listing.photoUrls.contains(url)));
 
       return Listing.fromMap(data, listing.id);
+    } on PhotoUploadException {
+      rethrow;
     } catch (e) {
       throw Exception('Could not update listing: $e');
     }
@@ -281,9 +309,8 @@ class FirestoreListingService implements ListingService {
         throw Exception('You cannot delete this listing.');
       }
 
-      // Delete Firestore document.
-      // No Firebase Storage photo deletion is needed.
       await document.delete();
+      await _photos.delete(List<String>.from(data['photoUrls'] ?? const []));
     } catch (e) {
       throw Exception('Could not delete listing: $e');
     }

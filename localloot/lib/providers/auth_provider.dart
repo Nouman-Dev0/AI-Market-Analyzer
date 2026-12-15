@@ -13,6 +13,10 @@ class AuthProvider extends ChangeNotifier {
   String? error;
   String? info;
 
+  /// True from signup until the email is verified. Logging in never sets it, so
+  /// only a new account is asked to verify.
+  bool awaitingVerification = false;
+
   AuthService get _svc => ServiceRegistry.auth;
 
   /// Called once at app start: restores the previous session if any.
@@ -64,6 +68,7 @@ class AuthProvider extends ChangeNotifier {
         city: city,
         password: password,
       );
+      awaitingVerification = true;
       await _svc.sendVerificationEmail();
     });
   }
@@ -71,6 +76,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> signIn(String email, String password) {
     return _run(() async {
       user = await _svc.signIn(email: email, password: password);
+      awaitingVerification = false;
     });
   }
 
@@ -86,6 +92,7 @@ class AuthProvider extends ChangeNotifier {
     return _run(() async {
       final fresh = await _svc.refreshUser();
       user = fresh;
+      if (fresh == null || fresh.emailVerified) awaitingVerification = false;
       if (fresh != null && !fresh.emailVerified) {
         info = 'Not verified yet. Tap the link in your email first, then try again.';
       }
@@ -96,6 +103,7 @@ class AuthProvider extends ChangeNotifier {
     return _run(() async {
       await _svc.signOut();
       user = null;
+      awaitingVerification = false;
     });
   }
 
