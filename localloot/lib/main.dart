@@ -23,13 +23,14 @@ import 'screens/auth/auth_gate.dart';
 import 'services/service_registry.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
+import 'services/firestore_order_service.dart';
+import 'services/order_receipt_storage.dart';
 import 'services/gemini_service.dart';
 import 'services/combined_report_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -41,10 +42,16 @@ Future<void> main() async {
 
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
+
   ServiceRegistry.listings = FirestoreListingService();
+
+  ServiceRegistry.orders = FirestoreOrderService(
+    receiptStorage: OrderReceiptStorage(),
+  );
+
   ServiceRegistry.analysis = GeminiService();
 
-  // Connect the combined Deal Report service.
+  // Connect combined Deal Report service.
   ServiceRegistry.reports = CombinedReportService(
     listings: ServiceRegistry.listings,
     analysis: ServiceRegistry.analysis,
@@ -54,10 +61,7 @@ Future<void> main() async {
   runApp(const LocalLootApp());
 }
 
-/// For local Firebase emulators:
-/// Chrome uses 127.0.0.1.
-/// Android emulator uses 10.0.2.2.
-/// Physical devices can use FIREBASE_EMULATOR_HOST.
+/// Configure Firebase emulators for local development.
 Future<void> _useEmulators() async {
   const configuredHost =
       String.fromEnvironment('FIREBASE_EMULATOR_HOST');

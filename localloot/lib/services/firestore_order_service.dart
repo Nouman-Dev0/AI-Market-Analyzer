@@ -1,7 +1,7 @@
 
 import 'dart:io';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_firestore/cloud_firestore.dart' hide Order;
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/listing.dart';
@@ -12,11 +12,11 @@ import 'order_service.dart';
 /// Firebase implementation of the OrderService contract.
 ///
 /// Firestore stores order information.
-/// Firebase Storage stores private payment receipts.
+/// Firebase Storage stores payment receipts.
 class FirestoreOrderService implements OrderService {
   FirestoreOrderService({
-    required OrderReceiptStorage receiptStorage,
-  }) : _receiptStorage = receiptStorage;
+    required this._receiptStorage,
+  });
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -70,6 +70,7 @@ class FirestoreOrderService implements OrderService {
     orders.sort(
       (a, b) => b.createdAt.compareTo(a.createdAt),
     );
+
     return orders;
   }
 
@@ -82,7 +83,6 @@ class FirestoreOrderService implements OrderService {
     }
 
     final listingReference = _listings.doc(listing.id);
-
     final listingSnapshot = await listingReference.get();
 
     if (!listingSnapshot.exists || listingSnapshot.data() == null) {
@@ -96,7 +96,9 @@ class FirestoreOrderService implements OrderService {
     }
 
     if (listingData['sellerId'] != listing.sellerId) {
-      throw Exception('Listing information has changed. Refresh and try again.');
+      throw Exception(
+        'Listing information has changed. Refresh and try again.',
+      );
     }
 
     // Prevent another active order by this buyer for the same listing.
@@ -109,7 +111,9 @@ class FirestoreOrderService implements OrderService {
       final existing = Order.fromMap(document.data(), document.id);
 
       if (existing.isActive) {
-        throw Exception('You already have an active request for this phone.');
+        throw Exception(
+          'You already have an active request for this phone.',
+        );
       }
     }
 
@@ -125,7 +129,9 @@ class FirestoreOrderService implements OrderService {
     final buyerName = (buyerData['fullName'] ?? '').toString().trim();
 
     if (buyerName.isEmpty) {
-      throw Exception('Please complete your profile before placing an order.');
+      throw Exception(
+        'Please complete your profile before placing an order.',
+      );
     }
 
     final now = DateTime.now();
@@ -192,6 +198,7 @@ class FirestoreOrderService implements OrderService {
   Future<Order> getOrder(String orderId) async {
     final order = await _getOrderDocument(orderId);
     _requireParticipant(order);
+
     return order;
   }
 
@@ -259,7 +266,9 @@ class FirestoreOrderService implements OrderService {
 
         if (latestOrder.status != OrderStatus.accepted &&
             latestOrder.status != OrderStatus.paymentRejected) {
-          throw Exception('The order status has changed. Please try again.');
+          throw Exception(
+            'The order status has changed. Please try again.',
+          );
         }
 
         transaction.update(reference, {
@@ -281,16 +290,19 @@ class FirestoreOrderService implements OrderService {
     required bool approve,
     String? reason,
   }) async {
-    final reference = _orders.doc(orderId);
+    final orderReference = _orders.doc(orderId);
 
     await _firestore.runTransaction((transaction) async {
-      final snapshot = await transaction.get(reference);
+      final orderSnapshot = await transaction.get(orderReference);
 
-      if (!snapshot.exists || snapshot.data() == null) {
+      if (!orderSnapshot.exists || orderSnapshot.data() == null) {
         throw Exception('Order not found.');
       }
 
-      final order = Order.fromMap(snapshot.data()!, snapshot.id);
+      final order = Order.fromMap(
+        orderSnapshot.data()!,
+        orderSnapshot.id,
+      );
 
       _requireSeller(order);
 
@@ -299,10 +311,35 @@ class FirestoreOrderService implements OrderService {
       }
 
       if (!approve && (reason == null || reason.trim().isEmpty)) {
-        throw Exception('Please provide a reason for rejecting the receipt.');
+        throw Exception(
+          'Please provide a reason for rejecting the receipt.',
+        );
       }
 
-      transaction.update(reference, {
+      // When the seller approves payment, mark the listing as sold.
+      if (approve) {
+        final listingReference = _listings.doc(order.listingId);
+        final listingSnapshot = await transaction.get(listingReference);
+
+        if (!listingSnapshot.exists) {
+          throw Exception('The listing could not be found.');
+        }
+
+        if (listingSnapshot.data()?['sellerId'] != _userId) {
+          throw Exception('You cannot update this listing.');
+        }
+
+        if (listingSnapshot.data()?['status'] !=
+            ListingStatus.active.name) {
+          throw Exception('This listing is no longer available.');
+        }
+
+        transaction.update(listingReference, {
+          'status': ListingStatus.sold.name,
+        });
+      }
+
+      transaction.update(orderReference, {
         'status': approve
             ? OrderStatus.paymentApproved.name
             : OrderStatus.paymentRejected.name,
@@ -314,46 +351,28 @@ class FirestoreOrderService implements OrderService {
 
   @override
   Future<void> confirmReceived(String orderId) async {
-    final orderReference = _orders.doc(orderId);
-    final listingReferenceFuture = _getOrderDocument(orderId);
-
-    final order = await listingReferenceFuture;
-    _requireBuyer(order);
-
-    if (order.status != OrderStatus.paymentApproved) {
-      throw Exception('The seller must confirm your payment first.');
-    }
-
-    final listingReference = _listings.doc(order.listingId);
+    final reference = _orders.doc(orderId);
 
     await _firestore.runTransaction((transaction) async {
-      final orderSnapshot = await transaction.get(orderReference);
-      final listingSnapshot = await transaction.get(listingReference);
+      final snapshot = await transaction.get(reference);
 
-      if (!orderSnapshot.exists || orderSnapshot.data() == null) {
+      if (!snapshot.exists || snapshot.data() == null) {
         throw Exception('Order not found.');
       }
 
-      final latestOrder =
-          Order.fromMap(orderSnapshot.data()!, orderSnapshot.id);
+      final order = Order.fromMap(snapshot.data()!, snapshot.id);
 
-      _requireBuyer(latestOrder);
+      _requireBuyer(order);
 
-      if (latestOrder.status != OrderStatus.paymentApproved) {
-        throw Exception('This order cannot be completed now.');
+      if (order.status != OrderStatus.paymentApproved) {
+        throw Exception(
+          'The seller must confirm your payment first.',
+        );
       }
 
-      if (!listingSnapshot.exists) {
-        throw Exception('The listing could not be found.');
-      }
-
-      transaction.update(orderReference, {
+      transaction.update(reference, {
         'status': OrderStatus.completed.name,
         'updatedAt': DateTime.now().millisecondsSinceEpoch,
-      });
-
-      transaction.update(listingReference, {
-        'status': ListingStatus.sold.name,
       });
     });
   }
