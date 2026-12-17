@@ -110,14 +110,36 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> sendVerificationEmail() async {
-    final user = _auth.currentUser;
+    try {
+      final user = _auth.currentUser;
 
-    if (user == null) {
-      throw Exception('Please log in first.');
+      if (user == null) {
+        throw Exception('Please log in first.');
+      }
+
+      if (!user.emailVerified) {
+        await user.sendEmailVerification();
+      }
+    } on FirebaseAuthException catch (e) {
+      throw Exception(_authError(e.code));
     }
+  }
 
-    if (!user.emailVerified) {
-      await user.sendEmailVerification();
+  // Forgot Password
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    try {
+      final trimmedEmail = email.trim();
+
+      if (trimmedEmail.isEmpty) {
+        throw Exception('Please enter your email address.');
+      }
+
+      await _auth.sendPasswordResetEmail(
+        email: trimmedEmail,
+      );
+    } on FirebaseAuthException catch (e) {
+      throw Exception(_authError(e.code));
     }
   }
 
@@ -203,6 +225,7 @@ class FirebaseAuthService implements AuthService {
       case 'weak-password':
         return 'Please choose a stronger password.';
       case 'user-not-found':
+        return 'No account found with this email address.';
       case 'wrong-password':
       case 'invalid-credential':
         return 'Incorrect email or password.';

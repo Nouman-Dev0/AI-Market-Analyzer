@@ -1,4 +1,3 @@
-
 import '../models/app_user.dart';
 
 abstract class AuthService {
@@ -18,6 +17,8 @@ abstract class AuthService {
   });
 
   Future<void> sendVerificationEmail();
+
+  Future<void> sendPasswordResetEmail(String email);
 
   Future<AppUser?> refreshUser();
 
