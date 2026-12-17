@@ -1,3 +1,4 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
@@ -5,27 +6,25 @@ import '../services/auth_service.dart';
 import '../services/service_registry.dart';
 
 /// Holds the signed-in user and runs every auth action.
-/// Screens read from it; only this class talks to the AuthService.
 class AuthProvider extends ChangeNotifier {
   AppUser? user;
-  bool initialized = false; // false until the saved session has been checked
+  bool initialized = false;
   bool busy = false;
   String? error;
   String? info;
 
-  /// True from signup until the email is verified. Logging in never sets it, so
-  /// only a new account is asked to verify.
   bool awaitingVerification = false;
 
   AuthService get _svc => ServiceRegistry.auth;
 
-  /// Called once at app start: restores the previous session if any.
+  /// Restores the previous session.
   Future<void> init() async {
     try {
       user = await _svc.getCurrentUser();
     } catch (_) {
       user = null;
     }
+
     initialized = true;
     notifyListeners();
   }
@@ -36,11 +35,16 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  String errorMessage(Object e) {
+    return e.toString().replaceFirst('Exception: ', '');
+  }
+
   Future<bool> _run(Future<void> Function() action) async {
     busy = true;
     error = null;
     info = null;
     notifyListeners();
+
     try {
       await action();
       return true;
@@ -68,6 +72,7 @@ class AuthProvider extends ChangeNotifier {
         city: city,
         password: password,
       );
+
       awaitingVerification = true;
       await _svc.sendVerificationEmail();
     });
@@ -75,24 +80,42 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> signIn(String email, String password) {
     return _run(() async {
-      user = await _svc.signIn(email: email, password: password);
+      user = await _svc.signIn(
+        email: email,
+        password: password,
+      );
+
       awaitingVerification = false;
+    });
+  }
+
+  /// Sends Firebase password reset email.
+  Future<bool> sendPasswordResetEmail(String email) {
+    return _run(() async {
+      await _svc.sendPasswordResetEmail(email);
+
+      info = 'Password reset email sent. Check your inbox and spam folder.';
     });
   }
 
   Future<bool> resendVerification() {
     return _run(() async {
       await _svc.sendVerificationEmail();
+
       info = 'Verification link sent. Check your inbox and spam folder.';
     });
   }
 
-  /// "I have verified" button: reloads the user and lets the gate decide.
   Future<bool> checkVerified() {
     return _run(() async {
       final fresh = await _svc.refreshUser();
+
       user = fresh;
-      if (fresh == null || fresh.emailVerified) awaitingVerification = false;
+
+      if (fresh == null || fresh.emailVerified) {
+        awaitingVerification = false;
+      }
+
       if (fresh != null && !fresh.emailVerified) {
         info = 'Not verified yet. Tap the link in your email first, then try again.';
       }
@@ -102,14 +125,22 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> signOut() {
     return _run(() async {
       await _svc.signOut();
+
       user = null;
       awaitingVerification = false;
     });
   }
 
-  Future<bool> changePassword(String oldPassword, String newPassword) {
+  Future<bool> changePassword(
+    String oldPassword,
+    String newPassword,
+  ) {
     return _run(() async {
-      await _svc.changePassword(oldPassword: oldPassword, newPassword: newPassword);
+      await _svc.changePassword(
+        oldPassword: oldPassword,
+        newPassword: newPassword,
+      );
+
       info = 'Password changed.';
     });
   }
@@ -120,7 +151,12 @@ class AuthProvider extends ChangeNotifier {
     required String city,
   }) {
     return _run(() async {
-      user = await _svc.updateProfile(fullName: fullName, phone: phone, city: city);
+      user = await _svc.updateProfile(
+        fullName: fullName,
+        phone: phone,
+        city: city,
+      );
+
       info = 'Profile updated.';
     });
   }
