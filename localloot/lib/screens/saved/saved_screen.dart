@@ -10,7 +10,7 @@ import '../../core/widgets/heart_button.dart';
 import '../../core/widgets/loading_shimmer.dart';
 import '../../models/listing.dart';
 import '../../providers/listing_provider.dart';
-import '../listing/product_screen.dart';
+import '../listing/product_screen.dart' hide StatusChip;
 import '../orders/buy_request_sheet.dart';
 import 'compare_screen.dart';
 

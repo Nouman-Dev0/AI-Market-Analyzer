@@ -1,3 +1,4 @@
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -5,12 +6,9 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants.dart';
 import '../../../core/app_colors.dart';
-import '../../../core/app_theme.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/listing_provider.dart';
 
-/// Dark green top area of Home: welcome line, city and the search bar.
-/// Search updates the feed about half a second after the user stops typing.
 class HomeHeader extends StatefulWidget {
   const HomeHeader({super.key});
 
@@ -19,8 +17,9 @@ class HomeHeader extends StatefulWidget {
 }
 
 class _HomeHeaderState extends State<HomeHeader> {
-  final _controller = TextEditingController();
-  final _focus = FocusNode();
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focus = FocusNode();
+
   Timer? _debounce;
 
   @override
@@ -31,17 +30,24 @@ class _HomeHeaderState extends State<HomeHeader> {
     super.dispose();
   }
 
-  void _search(String text) {
+  void _search(String value) {
     _debounce?.cancel();
+
     _debounce = Timer(const Duration(milliseconds: 450), () {
       if (!mounted) return;
-      final lp = context.read<ListingProvider>();
-      lp.loadFeed(newFilter: lp.filter.copy()..query = text.trim());
+
+      final provider = context.read<ListingProvider>();
+
+      provider.loadFeed(
+        newFilter: provider.filter.copy()
+          ..query = value.trim(),
+      );
     });
+
     setState(() {});
   }
 
-  void _clear() {
+  void _clearSearch() {
     _controller.clear();
     _search('');
   }
@@ -49,61 +55,109 @@ class _HomeHeaderState extends State<HomeHeader> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider>().user;
-    final query = context.select<ListingProvider, String>((p) => p.filter.query);
 
-    // Filters were reset somewhere else (sheet, empty state): clear the box too.
-    if (query.isEmpty && _controller.text.isNotEmpty && !_focus.hasFocus) {
+    final query = context.select<ListingProvider, String>(
+      (provider) => provider.filter.query,
+    );
+
+    if (query.isEmpty &&
+        _controller.text.isNotEmpty &&
+        !_focus.hasFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _controller.clear();
       });
     }
 
     final city = user?.city ?? '';
+
     return Column(
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
+            Container(
+              height: 42,
+              width: 42,
+              decoration: BoxDecoration(
+                color: AppColors.orange,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.phone_android_rounded,
+                color: AppColors.forest,
+                size: 25,
+              ),
+            ),
+
+            const SizedBox(width: 11),
+
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Welcome to $kAppName, ${user?.firstName ?? ''}',
+                    'Welcome to $kAppName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.heading(size: 19, color: AppColors.cream),
+                    style: const TextStyle(
+                      color: AppColors.cream,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
+
                   const SizedBox(height: 2),
-                  // Must stay on one line: HomeScreen sets the header height
-                  // for exactly two lines of text. Shrinks instead of wrapping.
-                  const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(kTagline, maxLines: 1, style: TextStyle(color: AppColors.cream, fontSize: 12.5)),
+
+                  Text(
+                    'Hello, ${user?.firstName ?? 'there'}!',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.cream,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
             ),
+
             if (city.isNotEmpty)
               Container(
-                // Leaves room for the welcome text when the font is large.
-                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
-                margin: const EdgeInsets.only(left: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: AppColors.emerald, borderRadius: BorderRadius.circular(20)),
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.32,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.18),
+                  ),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.location_on, size: 14, color: Colors.white),
-                    const SizedBox(width: 3),
+                    const Icon(
+                      Icons.location_on_rounded,
+                      color: AppColors.orange,
+                      size: 14,
+                    ),
+
+                    const SizedBox(width: 4),
+
                     Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          city,
-                          maxLines: 1,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      child: Text(
+                        city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
@@ -112,27 +166,67 @@ class _HomeHeaderState extends State<HomeHeader> {
               ),
           ],
         ),
+
         const SizedBox(height: 12),
-        SizedBox(
+
+        Container(
           height: 48,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.10),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: TextField(
             controller: _controller,
             focusNode: _focus,
             onChanged: _search,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Search phones, e.g. iPhone 11',
-              hintStyle: const TextStyle(color: AppColors.muted),
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              prefixIcon: const Icon(Icons.search, color: AppColors.forest),
+              hintText: 'Search phones, brands and models...',
+              hintStyle: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.emerald,
+                size: 23,
+              ),
               suffixIcon: _controller.text.isEmpty
                   ? null
-                  : IconButton(icon: const Icon(Icons.close, color: AppColors.muted), onPressed: _clear),
+                  : IconButton(
+                      onPressed: _clearSearch,
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: AppColors.muted,
+                      ),
+                    ),
+              filled: true,
+              fillColor: Colors.transparent,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 13,
+              ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(30),
+                borderRadius: BorderRadius.circular(15),
                 borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(
+                  color: AppColors.orange,
+                  width: 1.5,
+                ),
               ),
             ),
           ),

@@ -1,3 +1,4 @@
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -6,40 +7,62 @@ import '../../core/constants.dart';
 import '../../core/app_colors.dart';
 import '../../core/app_theme.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/heart_button.dart';
 import '../../models/listing.dart';
 import '../../providers/auth_provider.dart';
 import '../orders/buy_request_sheet.dart';
 import '../report/report_screen.dart';
 
-/// What a buyer sees after tapping a phone card.
+/// Product details screen shown after tapping a listing.
 class ProductScreen extends StatelessWidget {
   final Listing listing;
+
   const ProductScreen({super.key, required this.listing});
 
-  // The seller's number is never shown on screen. It only goes to the dialer
-  // or WhatsApp when the buyer taps one of these buttons.
   Future<void> _open(BuildContext context, Uri uri) async {
     final messenger = ScaffoldMessenger.of(context);
+
     try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final ok = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
       if (!ok) {
-        messenger.showSnackBar(const SnackBar(content: Text('Could not open that app on this phone.')));
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Could not open that app on this phone.'),
+          ),
+        );
       }
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not open that app on this phone.')));
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not open that app on this phone.'),
+        ),
+      );
     }
   }
 
-  void _call(BuildContext context) =>
-      _open(context, Uri(scheme: 'tel', path: listing.sellerPhone));
+  void _call(BuildContext context) {
+    _open(
+      context,
+      Uri(scheme: 'tel', path: listing.sellerPhone),
+    );
+  }
 
   void _whatsapp(BuildContext context) {
     final p = listing.sellerPhone;
-    final international = p.startsWith('0') ? '92${p.substring(1)}' : p;
-    final text = 'Hi, is your ${listing.title} still available on LocalLoot?';
-    _open(context, Uri.https('wa.me', '/$international', {'text': text}));
+    final international =
+        p.startsWith('0') ? '92${p.substring(1)}' : p;
+
+    final message =
+        'Hi, is your ${listing.title} still available on LocalLoot?';
+
+    _open(
+      context,
+      Uri.https('wa.me', '/$international', {'text': message}),
+    );
   }
 
   @override
@@ -50,70 +73,175 @@ class ProductScreen extends StatelessWidget {
     final isNew = DateTime.now().difference(listing.createdAt).inDays < 3;
 
     return Scaffold(
+      backgroundColor: AppColors.splash,
       appBar: AppBar(
-        title: const Text('Phone details'),
-        actions: [HeartButton(listingId: listing.id)],
+        backgroundColor: AppColors.splash,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          'Product details',
+          style: TextStyle(
+            color: AppColors.ink,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: HeartButton(listingId: listing.id),
+          ),
+        ],
       ),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 20),
         children: [
           _Gallery(photos: listing.photoUrls),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(formatRs(listing.askingPrice), style: AppTheme.heading(size: 28)),
-                const SizedBox(height: 4),
-                Text(listing.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    if (sold) const StatusChip(label: 'Sold', background: Color(0x225B6B63), foreground: AppColors.muted),
-                    if (isNew && !sold) const StatusChip(label: 'Newest', background: AppColors.orange, foreground: AppColors.forest),
-                    StatusChip(label: listing.ptaStatus),
-                    StatusChip(label: listing.condition),
-                    StatusChip(label: listing.ageRange),
+                    Expanded(
+                      child: Text(
+                        formatRs(listing.askingPrice),
+                        style: AppTheme.heading(size: 29).copyWith(
+                          color: AppColors.forest,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (sold)
+                      const StatusChip(
+                        label: 'Sold',
+                        background: Color(0x225B6B63),
+                        foreground: AppColors.muted,
+                      )
+                    else if (isNew)
+                      const StatusChip(
+                        label: 'NEW',
+                        background: AppColors.orange,
+                        foreground: AppColors.forest,
+                      ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 7),
+                Text(
+                  listing.title,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    height: 1.3,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    StatusChip(
+                      label: listing.ptaStatus,
+                      background: AppColors.forestSoft,
+                      foreground: AppColors.forest,
+                    ),
+                    StatusChip(
+                      label: listing.condition,
+                      background: AppColors.emeraldSoft,
+                      foreground: AppColors.forest,
+                    ),
+                    StatusChip(
+                      label: listing.ageRange,
+                      background: AppColors.orangeSoft,
+                      foreground: AppColors.forest,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
                 _DefectsBox(defects: listing.knownDefects),
-                const SizedBox(height: 16),
-                const Text('Description', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text(listing.description, style: const TextStyle(height: 1.45)),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
+                const _SectionHeading(
+                  title: 'Description',
+                  subtitle: 'About this phone',
+                  icon: Icons.description_outlined,
+                ),
+                const SizedBox(height: 10),
+                _InfoCard(
+                  child: Text(
+                    listing.description.trim().isEmpty
+                        ? 'No description provided by the seller.'
+                        : listing.description,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      height: 1.6,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const _SectionHeading(
+                  title: 'Phone specifications',
+                  subtitle: 'Important product information',
+                  icon: Icons.phone_android,
+                ),
+                const SizedBox(height: 10),
                 _DetailsCard(listing: listing),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
+                const _SectionHeading(
+                  title: 'Seller information',
+                  subtitle: 'Get in touch with the seller',
+                  icon: Icons.person_outline,
+                ),
+                const SizedBox(height: 10),
                 _SellerCard(
                   listing: listing,
                   showContact: !isOwn && !sold,
                   onCall: () => _call(context),
                   onWhatsapp: () => _whatsapp(context),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
                 const _SafetyCard(),
-                const SizedBox(height: 12),
               ],
             ),
           ),
         ],
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.line)),
+          border: Border(
+            top: BorderSide(
+              color: AppColors.line.withValues(alpha: 0.8),
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.forest.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, -4),
+            ),
+          ],
         ),
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (sold)
-                  const Text('This phone has been sold.', style: TextStyle(color: AppColors.muted))
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      'This phone has been sold.',
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
                 else
                   Row(
                     children: [
@@ -122,7 +250,8 @@ class ProductScreen extends StatelessWidget {
                           child: AppButton(
                             label: 'Buy request',
                             outlined: true,
-                            onPressed: () => showBuyRequestSheet(context, listing),
+                            onPressed: () =>
+                                showBuyRequestSheet(context, listing),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -135,16 +264,23 @@ class ProductScreen extends StatelessWidget {
                           icon: Icons.analytics_outlined,
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => ReportScreen(listing: listing)),
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ReportScreen(listing: listing),
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 const Text(
                   'AI estimates only. Always inspect the phone in person.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 11,
+                  ),
                 ),
               ],
             ),
@@ -157,6 +293,7 @@ class ProductScreen extends StatelessWidget {
 
 class _Gallery extends StatefulWidget {
   final List<String> photos;
+
   const _Gallery({required this.photos});
 
   @override
@@ -170,46 +307,116 @@ class _GalleryState extends State<_Gallery> {
   Widget build(BuildContext context) {
     if (widget.photos.isEmpty) {
       return Container(
-        height: 260,
-        color: AppColors.forestSoft,
-        child: const Center(child: Icon(Icons.phone_android, size: 72, color: AppColors.forest)),
+        height: 280,
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.forestSoft,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: const Center(
+          child: Icon(
+            Icons.phone_android,
+            size: 80,
+            color: AppColors.forest,
+          ),
+        ),
       );
     }
-    return SizedBox(
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
       height: 300,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.forestSoft,
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Stack(
         children: [
           PageView.builder(
             itemCount: widget.photos.length,
             onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (_, i) => GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => _FullScreenGallery(photos: widget.photos, start: i)),
-              ),
-              child: Image.network(
-                widget.photos[i],
-                fit: BoxFit.cover,
-                width: double.infinity,
-                errorBuilder: (_, _, _) => Container(
-                  color: AppColors.forestSoft,
-                  child: const Icon(Icons.broken_image_outlined, size: 48, color: AppColors.forest),
+            itemBuilder: (_, i) {
+              return GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => _FullScreenGallery(
+                      photos: widget.photos,
+                      start: i,
+                    ),
+                  ),
                 ),
-              ),
-            ),
+                child: Image.network(
+                  widget.photos[i],
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  errorBuilder: (_, _, _) => const Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      size: 48,
+                      color: AppColors.forest,
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
           Positioned(
             right: 12,
             bottom: 12,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: AppColors.forest, borderRadius: BorderRadius.circular(20)),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 13,
+                vertical: 7,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.forest,
+                borderRadius: BorderRadius.circular(30),
+              ),
               child: Text(
-                '${_page + 1}/${widget.photos.length}',
-                style: const TextStyle(color: AppColors.cream, fontSize: 12, fontWeight: FontWeight.w600),
+                '${_page + 1} / ${widget.photos.length}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
+          if (widget.photos.length > 1)
+            Positioned(
+              left: 12,
+              bottom: 12,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.swipe,
+                      color: Colors.white,
+                      size: 14,
+                    ),
+                    SizedBox(width: 5),
+                    Text(
+                      'Swipe photos',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -219,7 +426,11 @@ class _GalleryState extends State<_Gallery> {
 class _FullScreenGallery extends StatelessWidget {
   final List<String> photos;
   final int start;
-  const _FullScreenGallery({required this.photos, required this.start});
+
+  const _FullScreenGallery({
+    required this.photos,
+    required this.start,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -236,39 +447,157 @@ class _FullScreenGallery extends StatelessWidget {
         itemBuilder: (_, i) => InteractiveViewer(
           minScale: 1,
           maxScale: 4,
-          child: Center(child: Image.network(photos[i], fit: BoxFit.contain)),
+          child: Center(
+            child: Image.network(
+              photos[i],
+              fit: BoxFit.contain,
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const _SectionHeading({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          height: 42,
+          width: 42,
+          decoration: BoxDecoration(
+            color: AppColors.emeraldSoft,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            icon,
+            color: AppColors.forest,
+            size: 21,
+          ),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final Widget child;
+
+  const _InfoCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: child,
+    );
+  }
+}
+
 class _DefectsBox extends StatelessWidget {
   final String defects;
+
   const _DefectsBox({required this.defects});
 
   @override
   Widget build(BuildContext context) {
-    final none = defects.trim().isEmpty || defects == 'None';
+    final none =
+        defects.trim().isEmpty || defects.trim().toLowerCase() == 'none';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: none ? AppColors.emeraldSoft : AppColors.orangeSoft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: none
+              ? AppColors.emerald.withValues(alpha: 0.25)
+              : AppColors.orange.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(none ? Icons.check_circle_outline : Icons.warning_amber_rounded, color: AppColors.forest),
-          const SizedBox(width: 10),
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              none
+                  ? Icons.verified_outlined
+                  : Icons.warning_amber_rounded,
+              color: AppColors.forest,
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Known defects', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 2),
-                Text(none ? 'The seller says there are no known defects.' : defects),
+                Text(
+                  none ? 'No known defects' : 'Known defects',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  none
+                      ? 'The seller says there are no known defects.'
+                      : defects,
+                  style: const TextStyle(
+                    height: 1.4,
+                    fontSize: 13,
+                    color: AppColors.ink,
+                  ),
+                ),
               ],
             ),
           ),
@@ -280,16 +609,21 @@ class _DefectsBox extends StatelessWidget {
 
 class _DetailsCard extends StatelessWidget {
   final Listing listing;
+
   const _DetailsCard({required this.listing});
 
   @override
   Widget build(BuildContext context) {
     final l = listing;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 10,
+      ),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
@@ -300,12 +634,33 @@ class _DetailsCard extends StatelessWidget {
           _DetailRow('PTA status', l.ptaStatus),
           _DetailRow('Age', l.ageRange),
           _DetailRow('Condition', l.condition),
-          _DetailRow('Payment accepted', l.paymentPreferences.join(', ')),
-          const Divider(height: 24),
+          _DetailRow(
+            'Payment accepted',
+            l.paymentPreferences.join(', '),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Divider(color: AppColors.line),
+          ),
           _DetailRow('RAM', l.ram),
-          _DetailRow('Original price', l.originalPrice == null ? null : formatRs(l.originalPrice!)),
-          _DetailRow('Battery health', l.batteryHealth == null ? null : '${l.batteryHealth}%'),
-          _DetailRow('In the box', l.accessories.isEmpty ? null : l.accessories.join(', ')),
+          _DetailRow(
+            'Original price',
+            l.originalPrice == null
+                ? null
+                : formatRs(l.originalPrice!),
+          ),
+          _DetailRow(
+            'Battery health',
+            l.batteryHealth == null
+                ? null
+                : '${l.batteryHealth}%',
+          ),
+          _DetailRow(
+            'In the box',
+            l.accessories.isEmpty
+                ? null
+                : l.accessories.join(', '),
+          ),
           _DetailRow('Warranty', l.warranty),
           _DetailRow('Repair history', l.repairHistory),
           _DetailRow('Reason for selling', l.reasonForSelling),
@@ -318,24 +673,38 @@ class _DetailsCard extends StatelessWidget {
 class _DetailRow extends StatelessWidget {
   final String label;
   final String? value;
+
   const _DetailRow(this.label, this.value);
 
   @override
   Widget build(BuildContext context) {
     final missing = value == null || value!.trim().isEmpty;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: AppColors.muted))),
+          SizedBox(
+            width: 125,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 13,
+              ),
+            ),
+          ),
           Expanded(
             child: Text(
               missing ? 'Not provided' : value!,
               style: TextStyle(
                 color: missing ? AppColors.muted : AppColors.ink,
-                fontStyle: missing ? FontStyle.italic : FontStyle.normal,
-                fontWeight: missing ? FontWeight.w400 : FontWeight.w500,
+                fontSize: 13,
+                fontStyle:
+                    missing ? FontStyle.italic : FontStyle.normal,
+                fontWeight:
+                    missing ? FontWeight.w400 : FontWeight.w600,
               ),
             ),
           ),
@@ -361,44 +730,102 @@ class _SellerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = listing.sellerName.trim();
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.line),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: AppColors.emerald,
-                child: Text(
-                  name.isEmpty ? '?' : name[0].toUpperCase(),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18),
+              Container(
+                height: 52,
+                width: 52,
+                decoration: BoxDecoration(
+                  color: AppColors.forest,
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Center(
+                  child: Text(
+                    name.isEmpty ? '?' : name[0].toUpperCase(),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 21,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(listing.sellerCity, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+                    Text(
+                      name.isEmpty ? 'LocalLoot seller' : name,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: AppColors.muted,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            listing.sellerCity,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
+              ),
+              const Icon(
+                Icons.verified_user_outlined,
+                color: AppColors.emerald,
+                size: 21,
               ),
             ],
           ),
           if (showContact) ...[
+            const SizedBox(height: 17),
+            const Divider(color: AppColors.line),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: AppButton(label: 'Call', outlined: true, icon: Icons.call_outlined, onPressed: onCall)),
+                Expanded(
+                  child: AppButton(
+                    label: 'Call',
+                    outlined: true,
+                    icon: Icons.call_outlined,
+                    onPressed: onCall,
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: AppButton(label: 'WhatsApp', outlined: true, icon: Icons.chat_outlined, onPressed: onWhatsapp)),
+                Expanded(
+                  child: AppButton(
+                    label: 'WhatsApp',
+                    outlined: true,
+                    icon: Icons.chat_outlined,
+                    onPressed: onWhatsapp,
+                  ),
+                ),
               ],
             ),
           ],
@@ -414,23 +841,83 @@ class _SafetyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.forestSoft,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.forest.withValues(alpha: 0.12),
+        ),
       ),
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.shield_outlined, color: AppColors.forest),
-          SizedBox(width: 10),
+          Icon(
+            Icons.shield_outlined,
+            color: AppColors.forest,
+            size: 25,
+          ),
+          SizedBox(width: 12),
           Expanded(
-            child: Text(
-              'Stay safe: meet in a public place, inspect the phone in person, check the IMEI, and pay only after you are happy with it. LocalLoot supports your decision but cannot guarantee a safe deal.',
-              style: TextStyle(height: 1.4, fontSize: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Stay safe while buying',
+                  style: TextStyle(
+                    color: AppColors.forest,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Meet in a public place, inspect the phone in person, check the IMEI, and pay only after you are happy with it. LocalLoot supports your decision but cannot guarantee a safe deal.',
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    height: 1.5,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class StatusChip extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+
+  const StatusChip({
+    super.key,
+    required this.label,
+    required this.background,
+    required this.foreground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: foreground,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
