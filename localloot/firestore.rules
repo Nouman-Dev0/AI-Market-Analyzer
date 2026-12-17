@@ -22,6 +22,26 @@ service cloud.firestore {
       return value == null || text(value, max);
     }
 
+    // One photo of another type would stop the app from reading the listing.
+    // Rules have no loops, so each place is checked by itself. Keep it short:
+    // a request may use at most 1000 expressions, and a full listing is refused
+    // when it needs more.
+    function textAt(list, i, max) {
+      return list.size() <= i || text(list[i], max);
+    }
+
+    function photoList(list) {
+      return list is list && list.size() <= 6
+        && textAt(list, 0, 2048) && textAt(list, 1, 2048)
+        && textAt(list, 2, 2048) && textAt(list, 3, 2048)
+        && textAt(list, 4, 2048) && textAt(list, 5, 2048);
+    }
+
+    // Only the choices in lib/core/constants.dart. Add new ones here first.
+    function optionList(list, choices) {
+      return list is list && list.size() <= 10 && list.hasOnly(choices);
+    }
+
     function price(value) {
       return value is int && value > 0 && value <= 10000000;
     }
@@ -36,16 +56,21 @@ service cloud.firestore {
     match /listings/{listingId} {
       allow read: if signedIn();
 
+      // Only verified people can post, and the server sets the date.
       allow create: if isUser(request.resource.data.sellerId)
+        && request.auth.token.email_verified == true
+        && request.resource.data.createdAt == request.time
         && validListing(request.resource.data);
 
       allow update: if isUser(resource.data.sellerId)
         && request.resource.data.sellerId == resource.data.sellerId
-        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.get('createdAt', null)
+          == resource.data.get('createdAt', null)
         && validListing(request.resource.data);
 
       allow delete: if isUser(resource.data.sellerId);
 
+      // get() gives a default for fields that older listings do not have.
       function validListing(d) {
         return d.keys().hasOnly([
             'sellerId', 'sellerName', 'sellerCity', 'sellerPhone',
@@ -68,23 +93,23 @@ service cloud.firestore {
           && text(d.knownDefects, 1000)
           && text(d.description, 5000)
           && price(d.askingPrice)
-          && (d.originalPrice == null || price(d.originalPrice))
-          && (d.batteryHealth == null
+          && (d.get('originalPrice', null) == null || price(d.originalPrice))
+          && (d.get('batteryHealth', null) == null
             || (d.batteryHealth is int
               && d.batteryHealth >= 1
               && d.batteryHealth <= 100))
-          && d.photoUrls is list
-          && d.photoUrls.size() <= 6
-          && d.paymentPreferences is list
-          && d.paymentPreferences.size() <= 10
-          && d.accessories is list
-          && d.accessories.size() <= 10
-          && optionalText(d.ram, 20)
-          && optionalText(d.warranty, 1000)
-          && optionalText(d.repairHistory, 1000)
-          && optionalText(d.reasonForSelling, 1000)
-          && d.status in ['active', 'sold']
-          && d.createdAt is int;
+          && photoList(d.get('photoUrls', []))
+          && optionList(d.get('paymentPreferences', []), [
+            'Cash on meeting', 'Easypaisa', 'JazzCash', 'Bank transfer'
+          ])
+          && optionList(d.get('accessories', []), [
+            'Box', 'Charger', 'Cable', 'Earphones', 'Case'
+          ])
+          && optionalText(d.get('ram', null), 20)
+          && optionalText(d.get('warranty', null), 1000)
+          && optionalText(d.get('repairHistory', null), 1000)
+          && optionalText(d.get('reasonForSelling', null), 1000)
+          && d.status in ['active', 'sold'];
       }
     }
 

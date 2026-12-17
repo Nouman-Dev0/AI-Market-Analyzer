@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/ai_analysis.dart';
+import 'verified_user.dart';
 
 /// Why an analysis failed, for screens that want to react differently.
 enum AiAnalysisError {
@@ -67,16 +68,8 @@ class GeminiService implements AiAnalysisService {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw _signedOut;
 
-    // The email may have been verified in a browser since login.
-    if (!user.emailVerified) await user.reload();
-
-    // Right after the email is verified, the cached token still says it is
-    // not, and the function would refuse it. Fetch a new one in that case.
-    final token = await user.getIdTokenResult();
-    final verified = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
-    if (verified && token.claims?['email_verified'] != true) {
-      await user.getIdToken(true);
-    }
+    // If it is not verified, the function refuses the call with that reason.
+    await confirmEmailVerified(user);
 
     // The region must match functions/src/index.ts.
     final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
