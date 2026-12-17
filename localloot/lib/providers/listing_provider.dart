@@ -173,6 +173,9 @@ class ListingProvider extends ChangeNotifier {
     return _run(() async {
       final photos = _convertPhotos(draft.newPhotos);
 
+      // First, so that a phone is never for sale without a way to ask about it.
+      await ServiceRegistry.contacts.saveMine(seller.phone);
+
       final created = await _svc.createListing(
         draft.toListing(seller),
         photos,
@@ -189,6 +192,8 @@ class ListingProvider extends ChangeNotifier {
   ) {
     return _run(() async {
       final photos = _convertPhotos(draft.newPhotos);
+
+      await ServiceRegistry.contacts.saveMine(seller.phone);
 
       final updated = await _svc.updateListing(
         draft.toListing(

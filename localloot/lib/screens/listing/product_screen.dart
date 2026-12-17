@@ -10,6 +10,7 @@ import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/heart_button.dart';
 import '../../models/listing.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/service_registry.dart';
 import '../orders/buy_request_sheet.dart';
 import '../report/report_screen.dart';
 
@@ -17,30 +18,6 @@ import '../report/report_screen.dart';
 class ProductScreen extends StatelessWidget {
   final Listing listing;
   const ProductScreen({super.key, required this.listing});
-
-  // The seller's number is never shown on screen. It only goes to the dialer
-  // or WhatsApp when the buyer taps one of these buttons.
-  Future<void> _open(BuildContext context, Uri uri) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) {
-        messenger.showSnackBar(const SnackBar(content: Text('Could not open that app on this phone.')));
-      }
-    } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Could not open that app on this phone.')));
-    }
-  }
-
-  void _call(BuildContext context) =>
-      _open(context, Uri(scheme: 'tel', path: listing.sellerPhone));
-
-  void _whatsapp(BuildContext context) {
-    final p = listing.sellerPhone;
-    final international = p.startsWith('0') ? '92${p.substring(1)}' : p;
-    final text = 'Hi, is your ${listing.title} still available on LocalLoot?';
-    _open(context, Uri.https('wa.me', '/$international', {'text': text}));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -89,8 +66,6 @@ class ProductScreen extends StatelessWidget {
                 _SellerCard(
                   listing: listing,
                   showContact: !isOwn && !sold,
-                  onCall: () => _call(context),
-                  onWhatsapp: () => _whatsapp(context),
                 ),
                 const SizedBox(height: 16),
                 const _SafetyCard(),
@@ -345,21 +320,55 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _SellerCard extends StatelessWidget {
+class _SellerCard extends StatefulWidget {
   final Listing listing;
   final bool showContact;
-  final VoidCallback onCall;
-  final VoidCallback onWhatsapp;
 
   const _SellerCard({
     required this.listing,
     required this.showContact,
-    required this.onCall,
-    required this.onWhatsapp,
   });
 
   @override
+  State<_SellerCard> createState() => _SellerCardState();
+}
+
+class _SellerCardState extends State<_SellerCard> {
+  // The seller's number is never shown on screen. It is only fetched when the
+  // buyer taps a button, and goes straight to the dialer or WhatsApp.
+  String? _phone;
+  bool _loading = false;
+
+  Future<void> _contact(Uri Function(String phone) uri) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void show(String text) => messenger.showSnackBar(SnackBar(content: Text(text)));
+
+    setState(() => _loading = true);
+    try {
+      final phone = _phone ??= await ServiceRegistry.contacts.sellerPhone(widget.listing.id);
+      if (!mounted) return; // the buyer left while it was loading
+      final opened = await launchUrl(uri(phone), mode: LaunchMode.externalApplication)
+          .catchError((Object _) => false);
+      if (!opened) show('Could not open that app on this phone.');
+    } catch (e) {
+      if (mounted) show(errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _call() => _contact((phone) => Uri(scheme: 'tel', path: phone));
+
+  void _whatsapp() => _contact((phone) {
+        final international =
+            phone.startsWith('0') ? '92${phone.substring(1)}' : phone.replaceFirst('+', '');
+        final text = 'Hi, is your ${widget.listing.title} still available on LocalLoot?';
+        return Uri.https('wa.me', '/$international', {'text': text});
+      });
+
+  @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
     final name = listing.sellerName.trim();
     return Container(
       padding: const EdgeInsets.all(14),
@@ -392,13 +401,13 @@ class _SellerCard extends StatelessWidget {
               ),
             ],
           ),
-          if (showContact) ...[
+          if (widget.showContact) ...[
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: AppButton(label: 'Call', outlined: true, icon: Icons.call_outlined, onPressed: onCall)),
+                Expanded(child: AppButton(label: 'Call', outlined: true, icon: Icons.call_outlined, onPressed: _loading ? null : _call)),
                 const SizedBox(width: 12),
-                Expanded(child: AppButton(label: 'WhatsApp', outlined: true, icon: Icons.chat_outlined, onPressed: onWhatsapp)),
+                Expanded(child: AppButton(label: 'WhatsApp', outlined: true, icon: Icons.chat_outlined, onPressed: _loading ? null : _whatsapp)),
               ],
             ),
           ],

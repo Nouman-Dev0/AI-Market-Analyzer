@@ -7,3 +7,6 @@ verify_jwt = false
 
 [functions.analyze-listing]
 verify_jwt = false
+
+[functions.seller-contact]
+verify_jwt = false

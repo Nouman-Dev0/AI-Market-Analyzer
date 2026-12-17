@@ -45,12 +45,12 @@ function value(v) {
 }
 const fields = (data) => Object.fromEntries(Object.entries(data).map(([k, v]) => [k, value(v)]));
 
-/** Like set() in the app: [times] are server timestamps, [merge] keeps other fields. */
-function set(who, path, data, { times = [], merge = false } = {}) {
+/** Like set() in the app: [times] are server timestamps, [merge] keeps other fields except [remove]. */
+function set(who, path, data, { times = [], merge = false, remove = [] } = {}) {
   const write = {
     update: { name: `${NAME}/${path}`, fields: fields(data) },
     updateTransforms: times.map((fieldPath) => ({ fieldPath, setToServerValue: "REQUEST_TIME" })),
-    ...(merge && { updateMask: { fieldPaths: Object.keys(data) } }),
+    ...(merge && { updateMask: { fieldPaths: [...Object.keys(data), ...remove] } }),
   };
   return call(who, "POST", `${DOCS}:commit`, { writes: [write] });
 }
@@ -89,7 +89,7 @@ const PHOTOS = "https://ikkkwaacmyoklxzqpqhq.supabase.co/storage/v1/object/publi
 const PHOTO = `${PHOTOS}/seller/one/1797000000000_0a1b2c3d.jpg`;
 
 const LISTING = {
-  sellerId: "seller", sellerName: "Test Seller", sellerCity: "Lahore", sellerPhone: "03001234567",
+  sellerId: "seller", sellerName: "Test Seller", sellerCity: "Lahore",
   brand: "Redmi", model: "12", storage: "128 GB", ptaStatus: "PTA approved",
   ageRange: "1 to 2 years", askingPrice: 26500, condition: "Good", knownDefects: "None",
   description: "Works well.", photoUrls: [], paymentPreferences: ["Cash on meeting"], ram: null,
@@ -146,6 +146,7 @@ test("rejects broken listings", async () => {
   const { model, ...noModel } = LISTING;
   const bad = {
     "a missing field": noModel,
+    "a phone number": { ...LISTING, sellerPhone: "03001234567" },
     "an extra field": { ...LISTING, verdict: "Must Buy" },
     "an empty model": { ...LISTING, model: "" },
     "a text price": { ...LISTING, askingPrice: "26500" },
@@ -207,6 +208,12 @@ test("photos come from the app's storage, but an older listing keeps its own", a
   await allowed(set(SELLER, "listings/old", { ...LISTING, photoUrls, askingPrice: 20000 }));
   await denied(set(SELLER, "listings/old", { ...LISTING, photoUrls: [...photoUrls, PHOTO] }));
   await allowed(set(SELLER, "listings/old", { ...LISTING, photoUrls: [PHOTO] }));
+});
+
+test("an older listing can only be changed by removing its phone number", async () => {
+  await allowed(set(ADMIN, "listings/old", { ...LISTING, sellerPhone: "03001234567" }));
+  await denied(set(SELLER, "listings/old", { status: "sold" }, { merge: true }));
+  await allowed(set(SELLER, "listings/old", { status: "sold" }, { merge: true, remove: ["sellerPhone"] }));
 });
 
 test("a profile is private to its owner", async () => {

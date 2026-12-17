@@ -151,6 +151,9 @@ class AuthProvider extends ChangeNotifier {
     required String city,
   }) {
     return _run(() async {
+      // First, so that buyers never keep getting an old number.
+      await ServiceRegistry.contacts.saveMine(phone);
+
       user = await _svc.updateProfile(
         fullName: fullName,
         phone: phone,

@@ -70,10 +70,12 @@ service cloud.firestore {
 
       allow delete: if isUser(resource.data.sellerId);
 
+      // No phone number: everybody who is signed in can read a listing. Older
+      // listings that hold one can only be changed by removing it.
       // get() gives a default for fields that older listings do not have.
       function validListing(d) {
         return d.keys().hasOnly([
-            'sellerId', 'sellerName', 'sellerCity', 'sellerPhone',
+            'sellerId', 'sellerName', 'sellerCity',
             'brand', 'model', 'storage', 'ptaStatus', 'ageRange',
             'askingPrice', 'condition', 'knownDefects', 'description',
             'photoUrls', 'paymentPreferences', 'ram', 'originalPrice',
@@ -82,7 +84,6 @@ service cloud.firestore {
           ])
           && text(d.sellerName, 100)
           && text(d.sellerCity, 50)
-          && text(d.sellerPhone, 20)
           && text(d.brand, 50)
           && text(d.model, 100)
           && d.model.size() > 0

@@ -1,6 +1,6 @@
 # Supabase
 
-The live app uses two functions here. Both check the Firebase login themselves.
+The live app uses three functions here. They all check the Firebase login themselves.
 
 ## Listing photos
 
@@ -26,6 +26,13 @@ Each person gets 20 reports a day (UTC), and everybody together 500. The limits 
 `functions/` (Firebase) is the older version, still used by the local backend. Until it
 is removed, make changes to the prompt or the allowed fields in both.
 
+## Sellers' phone numbers
+
+`seller-contact` keeps each person's number in a private table, because every signed-in
+user can read the listings. A seller's app saves the number when they post or edit a phone
+or change their profile. A buyer gets one number at a time, for a phone that is for sale,
+with a verified email and for at most 20 different sellers a day (UTC).
+
 ## Deploy
 
 From the `localloot` folder (Docker is not needed):
@@ -33,9 +40,9 @@ From the `localloot` folder (Docker is not needed):
     npx.cmd supabase@3 login
     npx.cmd supabase@3 functions deploy --use-api --remote=ikkkwaacmyoklxzqpqhq
 
-Before the first deploy of `analyze-listing`, in the Supabase dashboard:
+Before the first deploy, in the Supabase dashboard:
 
-1. **SQL Editor:** run `migrations/20261217120000_ai_usage.sql`.
+1. **SQL Editor:** run each file in `migrations/`, oldest first.
 2. **Edge Functions > Secrets:** add `GEMINI_API_KEY`.
 
 Supabase gives the function its secret key. Never put that key, or

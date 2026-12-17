@@ -1,7 +1,7 @@
 // Run with: deno test --no-lock (in this folder). Never calls the real Gemini.
 import { deepStrictEqual as equal, ok, rejects } from "node:assert/strict";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
-import { loadListing } from "./firestore.ts";
+import { loadListing } from "../_shared/firestore.ts";
 import { createHandler, type Deps } from "./handler.ts";
 import { LISTING_FIELD_MASK, redactPersonal } from "./listing.ts";
 import { photoPath } from "./photos.ts";
@@ -208,7 +208,7 @@ Deno.test("reads a listing with the person's own login and no private fields", a
     asked = new Request(url, init);
     return Promise.resolve(response);
   };
-  const listing = await loadListing("p", "abc", "login", answerWith(Response.json({
+  const listing = await loadListing("p", "abc", LISTING_FIELD_MASK, "login", answerWith(Response.json({
     fields: {
       brand: { stringValue: "Redmi" }, batteryHealth: { integerValue: "91" }, ram: { nullValue: null },
       accessories: { arrayValue: { values: [{ stringValue: "Box" }] } }, photoUrls: { arrayValue: {} },
@@ -219,8 +219,8 @@ Deno.test("reads a listing with the person's own login and no private fields", a
   for (const field of ["sellerPhone", "sellerCity", "askingPrice", "originalPrice", "reasonForSelling"]) {
     ok(!asked!.url.includes(field) && !LISTING_FIELD_MASK.includes(field), field);
   }
-  equal(await loadListing("p", "abc", "login", answerWith(new Response("{}", { status: 404 }))), undefined);
-  await rejects(loadListing("p", "abc", "login", answerWith(new Response("{}", { status: 403 }))));
+  equal(await loadListing("p", "abc", LISTING_FIELD_MASK, "login", answerWith(new Response("{}", { status: 404 }))), undefined);
+  await rejects(loadListing("p", "abc", LISTING_FIELD_MASK, "login", answerWith(new Response("{}", { status: 403 }))));
 });
 
 Deno.test("removes contact details but keeps phone specs", () => {

@@ -31,7 +31,6 @@ void main() {
       sellerId: 'test-seller',
       sellerName: 'Test Seller',
       sellerCity: 'Rawalpindi',
-      sellerPhone: '0000000000',
       brand: brand,
       model: model,
       storage: '128 GB',

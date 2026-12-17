@@ -112,6 +112,8 @@ Results, including the test cases from the project proposal, are in
 - Only signed-in users can see listings, and only the seller can change one. Profiles and
   saved phones are private. See [firestore.rules](firestore.rules) and
   [storage.rules](storage.rules).
+- Sellers' phone numbers are not in the listings. A buyer gets one by tapping Call or
+  WhatsApp, for at most 20 sellers a day.
 - Listing photos can be viewed by anyone who has the link. Location data is removed
   when they are uploaded.
 - Each user can request 20 reports a day.

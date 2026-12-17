@@ -1,15 +1,14 @@
 /** Reads a listing as the person asking, so firestore.rules still apply. */
-import { type ListingData, LISTING_FIELD_MASK } from "./listing.ts";
-
 type Value = Record<string, unknown>;
 
 export async function loadListing(
   projectId: string,
   listingId: string,
+  fieldsToRead: string[],
   token: string,
   fetchFn: typeof fetch = fetch,
-): Promise<ListingData | undefined> {
-  const mask = LISTING_FIELD_MASK.map((field) => `mask.fieldPaths=${field}`).join("&");
+): Promise<Record<string, unknown> | undefined> {
+  const mask = fieldsToRead.map((field) => `mask.fieldPaths=${field}`).join("&");
   const response = await fetchFn(
     `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/listings/${listingId}?${mask}`,
     { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) },

@@ -38,6 +38,10 @@ class FirestoreListingService implements ListingService {
 
   FirestoreListingService({required this._photos});
 
+  /// Listings from older versions of the app hold the seller's number, and
+  /// firestore.rules only accepts a change that removes it.
+  static final _withoutPhone = {'sellerPhone': FieldValue.delete()};
+
   CollectionReference<Map<String, dynamic>> get _listings =>
       _firestore.collection('listings');
 
@@ -295,7 +299,7 @@ class FirestoreListingService implements ListingService {
 
       try {
         // The date never changes, and sending it back could lose precision.
-        await document.update({...data}..remove('createdAt'));
+        await document.update({...data, ..._withoutPhone}..remove('createdAt'));
       } catch (_) {
         await _photos.delete(newUrls);
         rethrow;
@@ -329,6 +333,7 @@ class FirestoreListingService implements ListingService {
 
       await document.update({
         'status': ListingStatus.sold.name,
+        ..._withoutPhone,
       });
     } catch (e) {
       throw Exception('Could not mark listing as sold: $e');

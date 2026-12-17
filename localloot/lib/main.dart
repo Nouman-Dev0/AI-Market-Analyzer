@@ -20,7 +20,9 @@ import 'providers/order_provider.dart';
 
 import 'screens/auth/auth_gate.dart';
 
+import 'services/contact_service.dart';
 import 'services/service_registry.dart';
+import 'services/supabase_contact_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
 import 'services/emulator_photo_storage.dart';
@@ -51,6 +53,9 @@ Future<void> main() async {
   ServiceRegistry.listings = FirestoreListingService(
     photos: useEmulators ? EmulatorPhotoStorage() : SupabasePhotoStorage(),
   );
+
+  ServiceRegistry.contacts =
+      useEmulators ? LocalContactService() : SupabaseContactService();
 
   ServiceRegistry.orders = FirestoreOrderService(
     receiptStorage: OrderReceiptStorage(),

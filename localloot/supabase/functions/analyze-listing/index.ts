@@ -1,13 +1,14 @@
+import { loadListing } from "../_shared/firestore.ts";
 import { adminClient, FIREBASE_PROJECT, firebaseKeys, PHOTO_BUCKET } from "../_shared/project.ts";
-import { loadListing } from "./firestore.ts";
 import { createHandler } from "./handler.ts";
+import { LISTING_FIELD_MASK } from "./listing.ts";
 
 const supabase = adminClient();
 
 Deno.serve(createHandler({
   projectId: FIREBASE_PROJECT,
   keys: firebaseKeys,
-  loadListing: (id, token) => loadListing(FIREBASE_PROJECT, id, token),
+  loadListing: (id, token) => loadListing(FIREBASE_PROJECT, id, LISTING_FIELD_MASK, token),
   async takeUse(uid) {
     const { data, error } = await supabase.rpc("take_ai_use", { p_uid: uid });
     if (error) throw error;
