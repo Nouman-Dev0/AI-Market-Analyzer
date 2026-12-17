@@ -4,9 +4,9 @@ Last run: 17 December 2026, Flutter 3.50.3, Windows 11.
 
 | Suite | Passed | Failed |
 | --- | --- | --- |
-| App | 124 | 0 |
+| App | 132 | 0 |
 | Backend | 17 | 0 |
-| Database rules | 14 | 0 |
+| Database rules | 15 | 0 |
 | Supabase functions | 24 | 0 |
 
 The README explains how to run them.

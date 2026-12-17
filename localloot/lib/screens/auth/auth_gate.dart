@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_colors.dart';
 import '../../core/app_theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/widgets/error_state.dart';
 import '../main_shell.dart';
+import '../profile/edit_profile_screen.dart';
 import '../splash_screen.dart';
 import 'login_screen.dart';
 import 'verify_email_screen.dart';
 
 /// Decides what to show: the splash screen while starting, then login,
-/// "verify your email" (only right after signup), or the app itself.
-/// The app remembers the user, so login only appears after logout.
+/// "verify your email", "finish your profile" (when signup was interrupted), or
+/// the app itself. The app remembers the user, so login only appears after logout.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
 
@@ -63,9 +66,42 @@ class _AuthGateState extends State<AuthGate> {
 
     if (!auth.initialized || !_splashSeen) return const SplashScreen();
 
+    final startError = auth.startError;
+    if (startError != null) return _StartError(message: startError);
+
     final user = auth.user;
     if (user == null) return const LoginScreen();
     if (auth.awaitingVerification) return const VerifyEmailScreen();
+    if (!user.hasProfile) return const EditProfileScreen(finishing: true);
     return const MainShell();
+  }
+}
+
+/// Logged in, but the account could not be loaded (usually no internet).
+class _StartError extends StatelessWidget {
+  final String message;
+  const _StartError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ErrorState(
+                message: message,
+                onRetry: () => context.read<AuthProvider>().init(),
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.read<AuthProvider>().signOut(),
+              child: const Text('Log out', style: TextStyle(color: AppColors.forest)),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -236,6 +236,11 @@ test("signup cannot claim another email or a verified one", async () => {
     "typed with capitals");
 });
 
+test("an interrupted signup can be finished later", async () => {
+  await denied(set(SELLER, "users/seller", { fullName: "Test Seller" }, { merge: true }));
+  await allowed(set(SELLER, "users/seller", PROFILE, { merge: true }));
+});
+
 test("saved phones are private to their owner", async () => {
   const path = "users/buyer/savedListings/one";
   await allowed(set(BUYER, path, {}, { times: ["savedAt"] }));

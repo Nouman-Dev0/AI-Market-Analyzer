@@ -67,9 +67,10 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _resetBusy = true);
 
     try {
-      await context.read<AuthProvider>().sendPasswordResetEmail(email);
+      final sent = await context.read<AuthProvider>().sendPasswordResetEmail(email);
 
-      if (!mounted) return;
+      // The reason is shown above the Log in button.
+      if (!mounted || !sent) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -78,15 +79,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           backgroundColor: AppColors.forest,
           duration: Duration(seconds: 5),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red,
         ),
       );
     } finally {

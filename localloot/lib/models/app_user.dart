@@ -16,6 +16,10 @@ class AppUser {
     required this.emailVerified,
   });
 
+  /// False when signup was interrupted before the details were saved.
+  bool get hasProfile =>
+      fullName.trim().isNotEmpty && phone.trim().isNotEmpty && city.trim().isNotEmpty;
+
   String get firstName => fullName.trim().split(' ').first;
 
   AppUser copyWith({String? fullName, String? phone, String? city, bool? emailVerified}) {
