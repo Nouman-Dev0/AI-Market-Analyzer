@@ -22,19 +22,15 @@ service cloud.firestore {
       return value == null || text(value, max);
     }
 
-    // One photo of another type would stop the app from reading the listing.
-    // Rules have no loops, so each place is checked by itself. Keep it short:
-    // a request may use at most 1000 expressions, and a full listing is refused
-    // when it needs more.
-    function textAt(list, i, max) {
-      return list.size() <= i || text(list[i], max);
-    }
-
-    function photoList(list) {
+    // Only photos the seller uploaded: any other address could track the people
+    // who open the listing. The second address is the local emulator's. Rules
+    // have no loops, so the list is joined and checked as one text.
+    function photoList(list, sellerId) {
       return list is list && list.size() <= 6
-        && textAt(list, 0, 2048) && textAt(list, 1, 2048)
-        && textAt(list, 2, 2048) && textAt(list, 3, 2048)
-        && textAt(list, 4, 2048) && textAt(list, 5, 2048);
+        && (list.size() == 0 || (list.join(' ') + ' ').matches(
+          '((https://ikkkwaacmyoklxzqpqhq[.]supabase[.]co/storage/v1/object/public/listing-photos/'
+          + sellerId + '/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+[.](jpg|png)'
+          + '|http://(10[.]0[.]2[.]2|127[.]0[.]0[.]1|localhost|192[.]168[.][0-9]+[.][0-9]+):9199/v0/b/[^ ]+) )+'));
     }
 
     // Only the choices in lib/core/constants.dart. Add new ones here first.
@@ -60,12 +56,16 @@ service cloud.firestore {
       allow create: if isUser(request.resource.data.sellerId)
         && request.auth.token.email_verified == true
         && request.resource.data.createdAt == request.time
+        && photoList(request.resource.data.get('photoUrls', []), request.auth.uid)
         && validListing(request.resource.data);
 
       allow update: if isUser(resource.data.sellerId)
         && request.resource.data.sellerId == resource.data.sellerId
         && request.resource.data.get('createdAt', null)
           == resource.data.get('createdAt', null)
+        // Older listings may keep the photos they have.
+        && (request.resource.data.get('photoUrls', []) == resource.data.get('photoUrls', [])
+          || photoList(request.resource.data.get('photoUrls', []), request.auth.uid))
         && validListing(request.resource.data);
 
       allow delete: if isUser(resource.data.sellerId);
@@ -98,7 +98,6 @@ service cloud.firestore {
             || (d.batteryHealth is int
               && d.batteryHealth >= 1
               && d.batteryHealth <= 100))
-          && photoList(d.get('photoUrls', []))
           && optionList(d.get('paymentPreferences', []), [
             'Cash on meeting', 'Easypaisa', 'JazzCash', 'Bank transfer'
           ])

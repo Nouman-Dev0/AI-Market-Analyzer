@@ -55,7 +55,7 @@ DealVerdict decideVerdict({
   // Evidence
   final hasPhotos = analysis.imageStatus != ImageStatus.unavailable && analysis.photosShowPhone;
   if (analysis.imageStatus == ImageStatus.unavailable) {
-    concerns.add('There are no photos to check. Ask the seller for some.');
+    concerns.add('No photos could be checked. Ask the seller for some.');
   } else if (!analysis.photosShowPhone) {
     concerns.add('The photos do not appear to show the phone. Ask the seller for real ones.');
   }

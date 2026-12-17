@@ -85,6 +85,9 @@ async function denied(promise, what) {
   assert.equal(await promise, 403, what);
 }
 
+const PHOTOS = "https://ikkkwaacmyoklxzqpqhq.supabase.co/storage/v1/object/public/listing-photos";
+const PHOTO = `${PHOTOS}/seller/one/1797000000000_0a1b2c3d.jpg`;
+
 const LISTING = {
   sellerId: "seller", sellerName: "Test Seller", sellerCity: "Lahore", sellerPhone: "03001234567",
   brand: "Redmi", model: "12", storage: "128 GB", ptaStatus: "PTA approved",
@@ -149,9 +152,15 @@ test("rejects broken listings", async () => {
     "a zero price": { ...LISTING, askingPrice: 0 },
     "a huge price": { ...LISTING, askingPrice: 10000001 },
     "a battery above 100": { ...LISTING, batteryHealth: 101 },
-    "seven photos": { ...LISTING, photoUrls: Array(7).fill("https://example.com/p.jpg") },
+    "seven photos": { ...LISTING, photoUrls: Array(7).fill(PHOTO) },
     "a number as a photo": { ...LISTING, photoUrls: [123] },
-    "a number as the last photo": { ...LISTING, photoUrls: [...Array(5).fill("x"), 123] },
+    "a number as the last photo": { ...LISTING, photoUrls: [...Array(5).fill(PHOTO), 123] },
+    "a photo from another site": { ...LISTING, photoUrls: ["https://example.com/p.jpg"] },
+    "another site as the last photo": { ...LISTING, photoUrls: [PHOTO, "https://example.com/p.jpg"] },
+    "another seller's photo": { ...LISTING, photoUrls: [PHOTO.replace("/seller/", "/buyer/")] },
+    "a lookalike site": { ...LISTING, photoUrls: [PHOTO.replace(".co/", ".co.evil.example/")] },
+    "a hidden second address": { ...LISTING, photoUrls: [`https://evil.example/ ${PHOTO}`] },
+    "an empty photo": { ...LISTING, photoUrls: [""] },
     "a number as an accessory": { ...LISTING, accessories: ["Box", 5] },
     "a number as a payment option": { ...LISTING, paymentPreferences: [5] },
     "an unknown status": { ...LISTING, status: "hidden" },
@@ -164,7 +173,7 @@ test("rejects broken listings", async () => {
   await allowed(post(SELLER, "listings/full", {
     ...LISTING, ram: "6 GB", originalPrice: 45000, batteryHealth: 91,
     warranty: "None", repairHistory: "Never", reasonForSelling: "Upgrade",
-    photoUrls: Array(6).fill(`https://example.com/${"p".repeat(1000)}.jpg`),
+    photoUrls: Array(6).fill(PHOTO),
     accessories: choices("kAccessories"), paymentPreferences: choices("kPaymentPreferences"),
   }), "every optional field, with every choice the app offers");
 });
@@ -187,6 +196,17 @@ test("an older listing without the newer fields can still be edited and sold", a
   await allowed(set(SELLER, "listings/old", { askingPrice: 20000 }, { merge: true }));
   await allowed(set(SELLER, "listings/old", { status: "sold" }, { merge: true }));
   await denied(set(SELLER, "listings/old", { createdAt: 1 }, { merge: true }), "adding a date");
+});
+
+test("photos come from the app's storage, but an older listing keeps its own", async () => {
+  const local = "http://10.0.2.2:9199/v0/b/b.appspot.com/o/listing_photos%2Fseller%2Fone%2F1.jpg?alt=media&token=a-b";
+  await allowed(post(SELLER, "listings/local", { ...LISTING, photoUrls: [local, local] }));
+
+  const photoUrls = ["https://example.com/old.jpg"];
+  await allowed(set(ADMIN, "listings/old", { ...LISTING, photoUrls }));
+  await allowed(set(SELLER, "listings/old", { ...LISTING, photoUrls, askingPrice: 20000 }));
+  await denied(set(SELLER, "listings/old", { ...LISTING, photoUrls: [...photoUrls, PHOTO] }));
+  await allowed(set(SELLER, "listings/old", { ...LISTING, photoUrls: [PHOTO] }));
 });
 
 test("a profile is private to its owner", async () => {

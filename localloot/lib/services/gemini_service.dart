@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:http/http.dart' show ClientException;
 
 import '../models/ai_analysis.dart';
 import 'verified_user.dart';
@@ -37,10 +38,11 @@ abstract class AiAnalysisService {
 /// Sends a listing id to the backend and returns the raw response.
 typedef AnalyzeListingCall = Future<Object?> Function(String listingId);
 
-/// Asks the analyzeListing Cloud Function (see functions/) for the analysis.
+/// Asks the backend for the analysis: supabaseAnalysis in the live app, or the
+/// analyzeListing Cloud Function (see functions/) with the local backend.
 /// The app never talks to Gemini itself and never holds the Gemini key.
 class GeminiService implements AiAnalysisService {
-  /// [call] is only replaced in tests.
+  /// Without [call], the Cloud Function is used.
   GeminiService({AnalyzeListingCall? call}) : _call = call ?? _callFunction;
 
   final AnalyzeListingCall _call;
@@ -55,6 +57,8 @@ class GeminiService implements AiAnalysisService {
       throw _fromFunctions(e);
     } on FirebaseAuthException catch (e) {
       throw e.code == 'network-request-failed' ? _network : _signedOut;
+    } on ClientException {
+      throw _network;
     } on TimeoutException {
       throw _timeout;
     } on FormatException {
@@ -86,30 +90,8 @@ class GeminiService implements AiAnalysisService {
   /// never got that far, so the status code decides.
   static AiAnalysisException _fromFunctions(FirebaseFunctionsException e) {
     final details = e.details;
-    switch (details is Map ? details['reason'] : null) {
-      case 'signed-out':
-        return _signedOut;
-      case 'email-not-verified':
-        return const AiAnalysisException(
-            AiAnalysisError.emailNotVerified, 'Please verify your email first. Open Profile and tap Verify email.');
-      case 'invalid-listing-id':
-      case 'listing-not-found':
-        return const AiAnalysisException(
-            AiAnalysisError.listingUnavailable, 'This listing no longer exists.');
-      case 'listing-not-active':
-        return const AiAnalysisException(
-            AiAnalysisError.listingUnavailable, 'This phone is no longer for sale.');
-      case 'daily-limit':
-        return const AiAnalysisException(AiAnalysisError.limitReached,
-            "You have reached today's analysis limit. Try again tomorrow.");
-      case 'ai-timeout':
-        return _timeout;
-      case 'ai-invalid-response':
-        return _malformed;
-      case 'ai-unavailable':
-      case 'server-error':
-        return _server;
-    }
+    final known = fromReason(details is Map ? details['reason'] : null);
+    if (known != null) return known;
     switch (e.code) {
       case 'unauthenticated':
         return _signedOut;
@@ -124,6 +106,23 @@ class GeminiService implements AiAnalysisService {
         return _server;
     }
   }
+
+  /// What to show for a reason given by the backend, or null if it is unknown.
+  static AiAnalysisException? fromReason(Object? reason) => switch (reason) {
+        'signed-out' => _signedOut,
+        'email-not-verified' => const AiAnalysisException(
+            AiAnalysisError.emailNotVerified, 'Please verify your email first. Open Profile and tap Verify email.'),
+        'invalid-listing-id' || 'listing-not-found' => const AiAnalysisException(
+            AiAnalysisError.listingUnavailable, 'This listing no longer exists.'),
+        'listing-not-active' => const AiAnalysisException(
+            AiAnalysisError.listingUnavailable, 'This phone is no longer for sale.'),
+        'daily-limit' => const AiAnalysisException(AiAnalysisError.limitReached,
+            "You have reached today's analysis limit. Try again tomorrow."),
+        'ai-timeout' => _timeout,
+        'ai-invalid-response' => _malformed,
+        'ai-unavailable' || 'server-error' => _server,
+        _ => null,
+      };
 
   static const _signedOut =
       AiAnalysisException(AiAnalysisError.signedOut, 'Please log in to continue.');

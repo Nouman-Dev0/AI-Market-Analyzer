@@ -34,7 +34,9 @@ Listing? tryListingFromFirestore(Map<String, dynamic> data, String id) {
 class FirestoreListingService implements ListingService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final ListingPhotoStorage _photos = ListingPhotoStorage();
+  final ListingPhotoStorage _photos;
+
+  FirestoreListingService({required this._photos});
 
   CollectionReference<Map<String, dynamic>> get _listings =>
       _firestore.collection('listings');

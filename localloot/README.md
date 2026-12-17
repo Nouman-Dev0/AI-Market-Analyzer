@@ -67,8 +67,9 @@ A price more than 30% below the range adds a caution. It does not accuse the sel
 | Part | Technology |
 | --- | --- |
 | App | Flutter and Dart, with Provider for state |
-| Accounts, database, photos | Firebase Authentication, Firestore and Storage |
-| Backend | A Firebase Cloud Function in TypeScript (Node.js 22) |
+| Accounts, database | Firebase Authentication and Firestore |
+| Photos | Supabase Storage, through an Edge Function ([supabase/](supabase/README.md)) |
+| Backend | Supabase Edge Functions in TypeScript; a Firebase Cloud Function for local use |
 | AI | Google Gemini (`gemini-3.1-flash-lite`) |
 
 ## Run it
@@ -111,6 +112,8 @@ Results, including the test cases from the project proposal, are in
 - Only signed-in users can see listings, and only the seller can change one. Profiles and
   saved phones are private. See [firestore.rules](firestore.rules) and
   [storage.rules](storage.rules).
+- Listing photos can be viewed by anyone who has the link. Location data is removed
+  when they are uploaded.
 - Each user can request 20 reports a day.
 
 ## Known limitations
@@ -118,8 +121,6 @@ Results, including the test cases from the project proposal, are in
 - **The prices are samples.** `assets/price_data.json` holds 20 made-up records for
   testing, and every report says so. They must be replaced with real prices before the
   price check or verdict means anything.
-- The backend runs locally. It has not been deployed, because Cloud Functions and Storage
-  need Firebase's paid plan.
 - Orders and buy requests are not finished, so they are hidden in the app
   (`kOrdersEnabled` in `lib/core/constants.dart`).
 - The AI can be wrong, and photos cannot show internal faults.
