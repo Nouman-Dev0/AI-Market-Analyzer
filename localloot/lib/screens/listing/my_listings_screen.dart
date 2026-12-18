@@ -200,9 +200,9 @@ class _ListingCard extends StatelessWidget { // The listing card widget; it hold
 
     Widget statusChip; // Holds the status chip
     if (sold) { // When it is sold
-      statusChip = const StatusChip(label: 'Sold', background: AppColors.mutedSoft, foreground: AppColors.textMuted); // Grey "Sold" label
+      statusChip = StatusChip(label: 'Sold', background: AppColors.mutedSoft, foreground: AppColors.textMuted); // Grey "Sold" label
     } else if (hasOrder) { // When there is an open order
-      statusChip = const StatusChip(label: 'Pending order', background: AppColors.accentSoft, foreground: AppColors.text); // Orange "Pending order" label
+      statusChip = StatusChip(label: 'Pending order', background: AppColors.accentSoft, foreground: AppColors.text); // Orange "Pending order" label
     } else { // Otherwise
       statusChip = const StatusChip(label: 'Active'); // Green "Active" label
     }
@@ -222,13 +222,13 @@ class _ListingCard extends StatelessWidget { // The listing card widget; it hold
               width: 80, // Width: 80
               height: 80, // Height: 80
               child: listing.photoUrls.isEmpty // Shows an icon when there is no photo
-                  ? Container(color: AppColors.raised, child: const Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
+                  ? Container(color: AppColors.raised, child: Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
                   : Image.network( // If not: shows an image
                       listing.photoUrls.first, // The first photo of the phone
                       fit: BoxFit.cover, // How the image fills its space: cover
                       errorBuilder: (_, _, _) => Container( // Shown when the image cannot load
                         color: AppColors.raised, // Colour: lighter dark green
-                        child: const Icon(Icons.broken_image_outlined, color: AppColors.primary), // Shows the broken image icon
+                        child: Icon(Icons.broken_image_outlined, color: AppColors.primary), // Shows the broken image icon
                       ),
                     ),
             ),
@@ -240,7 +240,7 @@ class _ListingCard extends StatelessWidget { // The listing card widget; it hold
               children: [ // The items inside, in order
                 Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)), // Shows a piece of text
                 const SizedBox(height: 4), // Empty space, 4 high
-                Text(formatRs(listing.askingPrice), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)), // Shows a piece of text
+                Text(formatRs(listing.askingPrice), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)), // Shows a piece of text
                 const SizedBox(height: 6), // Empty space, 6 high
                 statusChip, // Shows the status label
               ],

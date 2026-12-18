@@ -77,7 +77,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 3),
             Text(
               subtitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.textMuted,
               ),
@@ -240,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
               toolbarHeight:
                   10 + headerText + 12 + 48 + 10,
               flexibleSpace: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -357,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.phone_iphone_rounded,
                               color: AppColors.primary,
                               size: 20,
@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ? 'Finding phones...'
                                     : '${lp.feed.length} phones found',
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.text,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
@@ -385,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: () => lp.loadFeed(
                             newFilter: ListingFilter(),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Clear',
                             style: TextStyle(
                               color: AppColors.primary,
@@ -404,7 +404,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: const Text('Filter'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: AppColors.primary,
-                          side: const BorderSide(
+                          side: BorderSide(
                             color: AppColors.primary,
                           ),
                           shape: RoundedRectangleBorder(
@@ -447,7 +447,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_rounded,
                       color: AppColors.accent,
                       size: 22,
@@ -510,7 +510,7 @@ class _AiBanner extends StatelessWidget {
           child: Ink(
             padding: const EdgeInsets.all(17),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 colors: [
                   AppColors.raised,
                   AppColors.card,
@@ -521,7 +521,7 @@ class _AiBanner extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(
+                  color: AppColors.shadow.withValues(
                     alpha: 0.16,
                   ),
                   blurRadius: 14,
@@ -541,7 +541,7 @@ class _AiBanner extends StatelessWidget {
                     borderRadius:
                         BorderRadius.circular(14),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_awesome_rounded,
                     color: AppColors.accent,
                     size: 27,
@@ -550,7 +550,7 @@ class _AiBanner extends StatelessWidget {
 
                 const SizedBox(width: 13),
 
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment:
                         CrossAxisAlignment.start,
@@ -576,7 +576,7 @@ class _AiBanner extends StatelessWidget {
                   ),
                 ),
 
-                const Icon(
+                Icon(
                   Icons.arrow_forward_ios_rounded,
                   color: AppColors.text,
                   size: 17,
