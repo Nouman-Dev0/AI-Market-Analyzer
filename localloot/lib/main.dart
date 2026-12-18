@@ -20,9 +20,14 @@ import 'providers/order_provider.dart';
 
 import 'screens/auth/auth_gate.dart';
 
+import 'services/contact_service.dart';
 import 'services/service_registry.dart';
+import 'services/supabase_contact_service.dart';
 import 'services/firebase_auth_service.dart';
 import 'services/firestore_listing_service.dart';
+import 'services/emulator_photo_storage.dart';
+import 'services/supabase_analysis.dart';
+import 'services/supabase_photo_storage.dart';
 import 'services/firestore_order_service.dart';
 import 'services/order_receipt_storage.dart';
 import 'services/gemini_service.dart';
@@ -35,25 +40,33 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  if (kDebugMode &&
-      const bool.fromEnvironment('USE_EMULATORS')) {
+  const useEmulators =
+      kDebugMode && bool.fromEnvironment('USE_EMULATORS');
+
+  if (useEmulators) {
     await _useEmulators();
   }
 
   // Connect backend services.
   ServiceRegistry.auth = FirebaseAuthService();
 
-  ServiceRegistry.listings = FirestoreListingService();
+  ServiceRegistry.listings = FirestoreListingService(
+    photos: useEmulators ? EmulatorPhotoStorage() : SupabasePhotoStorage(),
+  );
+
+  ServiceRegistry.contacts =
+      useEmulators ? LocalContactService() : SupabaseContactService();
 
   ServiceRegistry.orders = FirestoreOrderService(
     receiptStorage: OrderReceiptStorage(),
   );
 
-  ServiceRegistry.analysis = GeminiService();
+  ServiceRegistry.analysis = GeminiService(
+    call: useEmulators ? null : supabaseAnalysis(),
+  );
 
   // Connect combined Deal Report service.
   ServiceRegistry.reports = CombinedReportService(
-    listings: ServiceRegistry.listings,
     analysis: ServiceRegistry.analysis,
     prices: ServiceRegistry.prices,
   );

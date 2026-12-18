@@ -3,15 +3,44 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/listing.dart';
 import 'listing_photo_storage.dart';
 import 'listing_service.dart';
+import 'verified_user.dart';
+
+/// A listing as stored in Firestore. createdAt is a server timestamp, or
+/// milliseconds in listings posted by older versions of the app.
+Listing listingFromFirestore(Map<String, dynamic> data, String id) {
+  final createdAt = data['createdAt'];
+
+  return Listing.fromMap({
+    ...data,
+    if (createdAt is Timestamp) 'createdAt': createdAt.millisecondsSinceEpoch,
+  }, id);
+}
+
+/// Null for a damaged listing, so that one cannot hide all the others.
+Listing? tryListingFromFirestore(Map<String, dynamic> data, String id) {
+  try {
+    return listingFromFirestore(data, id);
+  } catch (e) {
+    debugPrint('Listing $id could not be read and was skipped: $e');
+    return null;
+  }
+}
 
 class FirestoreListingService implements ListingService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  final ListingPhotoStorage _photos = ListingPhotoStorage();
+  final ListingPhotoStorage _photos;
+
+  FirestoreListingService({required this._photos});
+
+  /// Listings from older versions of the app hold the seller's number, and
+  /// firestore.rules only accepts a change that removes it.
+  static final _withoutPhone = {'sellerPhone': FieldValue.delete()};
 
   CollectionReference<Map<String, dynamic>> get _listings =>
       _firestore.collection('listings');
@@ -36,7 +65,17 @@ class FirestoreListingService implements ListingService {
       throw Exception('Listing data could not be found.');
     }
 
-    return Listing.fromMap(data, document.id);
+    return listingFromFirestore(data, document.id);
+  }
+
+  /// The readable listings of a query; damaged ones are left out.
+  List<Listing> _listingsFromQuery(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    return [
+      for (final document in snapshot.docs)
+        ?tryListingFromFirestore(document.data(), document.id),
+    ];
   }
 
   // Apply filters locally.
@@ -140,9 +179,7 @@ class FirestoreListingService implements ListingService {
     try {
       final snapshot = await _listings.get();
 
-      final listings = snapshot.docs
-          .map(_listingFromDocument)
-          .toList();
+      final listings = _listingsFromQuery(snapshot);
 
       return _applyFilters(listings, filter);
     } catch (e) {
@@ -172,9 +209,7 @@ class FirestoreListingService implements ListingService {
           .where('sellerId', isEqualTo: _userId)
           .get();
 
-      final listings = snapshot.docs
-          .map(_listingFromDocument)
-          .toList();
+      final listings = _listingsFromQuery(snapshot);
 
       listings.sort(
         (a, b) => b.createdAt.compareTo(a.createdAt),
@@ -198,6 +233,11 @@ class FirestoreListingService implements ListingService {
         );
       }
 
+      // Checked before the upload; firestore.rules enforces it.
+      if (!await confirmEmailVerified(_auth.currentUser!)) {
+        throw const EmailNotVerifiedException();
+      }
+
       // Photos first, so a listing never appears without them.
       final document = _listings.doc();
       final newUrls = await _photos.upload(
@@ -210,7 +250,10 @@ class FirestoreListingService implements ListingService {
       data['photoUrls'] = [...listing.photoUrls, ...newUrls];
 
       try {
-        await document.set(data);
+        await document.set({
+          ...data,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
       } catch (_) {
         await _photos.delete(newUrls);
         rethrow;
@@ -218,6 +261,8 @@ class FirestoreListingService implements ListingService {
 
       return Listing.fromMap(data, document.id);
     } on PhotoUploadException {
+      rethrow;
+    } on EmailNotVerifiedException {
       rethrow;
     } catch (e) {
       throw Exception('Could not create listing: $e');
@@ -253,7 +298,8 @@ class FirestoreListingService implements ListingService {
       data['photoUrls'] = [...listing.photoUrls, ...newUrls];
 
       try {
-        await document.update(data);
+        // The date never changes, and sending it back could lose precision.
+        await document.update({...data, ..._withoutPhone}..remove('createdAt'));
       } catch (_) {
         await _photos.delete(newUrls);
         rethrow;
@@ -287,6 +333,7 @@ class FirestoreListingService implements ListingService {
 
       await document.update({
         'status': ListingStatus.sold.name,
+        ..._withoutPhone,
       });
     } catch (e) {
       throw Exception('Could not mark listing as sold: $e');
@@ -332,12 +379,13 @@ class FirestoreListingService implements ListingService {
             .doc(savedDocument.id)
             .get();
 
-        if (listingDocument.exists) {
-          final listing = _listingFromDocument(listingDocument);
+        final data = listingDocument.data();
+        if (data == null) continue;
 
-          if (listing.status == ListingStatus.active) {
-            listings.add(listing);
-          }
+        final listing = tryListingFromFirestore(data, listingDocument.id);
+
+        if (listing != null && listing.status == ListingStatus.active) {
+          listings.add(listing);
         }
       }
 

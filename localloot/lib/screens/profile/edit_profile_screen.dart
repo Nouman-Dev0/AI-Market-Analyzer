@@ -12,7 +12,11 @@ import '../../providers/auth_provider.dart';
 /// Change name, phone and city. The email is tied to the account, so it is
 /// shown but cannot be edited.
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  /// True when signup was interrupted: there is no screen to go back to, and
+  /// AuthGate opens the app once the details are saved.
+  final bool finishing;
+
+  const EditProfileScreen({super.key, this.finishing = false});
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -52,7 +56,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           phone: Validators.normalizePhone(_phone.text),
           city: _city!,
         );
-    if (ok) {
+    if (ok && !widget.finishing) {
       navigator.pop();
       messenger.showSnackBar(const SnackBar(content: Text('Profile updated.')));
     }
@@ -63,7 +67,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Edit profile')),
+      appBar: AppBar(title: Text(widget.finishing ? 'Finish your profile' : 'Edit profile')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -71,6 +75,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             key: _formKey,
             child: Column(
               children: [
+                if (widget.finishing)
+                  const InlineMessage(
+                    text: 'Your account is ready, but some details are missing. Please add them to continue.',
+                    isError: false,
+                  ),
                 AppTextField(
                   controller: _name,
                   label: 'Full name',
@@ -102,6 +111,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 if (auth.error != null) InlineMessage(text: auth.error!),
                 const SizedBox(height: 6),
                 AppButton(label: 'Save changes', onPressed: _save, loading: auth.busy),
+                if (widget.finishing)
+                  TextButton(
+                    onPressed: auth.busy ? null : () => context.read<AuthProvider>().signOut(),
+                    child: const Text('Use a different account'),
+                  ),
               ],
             ),
           ),

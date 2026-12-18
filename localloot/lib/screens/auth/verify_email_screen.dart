@@ -7,8 +7,8 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/error_state.dart';
 import '../../providers/auth_provider.dart';
 
-/// Shown after signup only. Logging in needs just the email and password.
-/// The user taps the link in their email, comes back, and presses the button.
+/// Shown until the email is verified. The user taps the link in their email and
+/// comes back; the app then checks by itself, and the button checks again.
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key});
 
@@ -17,12 +17,20 @@ class VerifyEmailScreen extends StatefulWidget {
 }
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
+  late final AppLifecycleListener _listener;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<AuthProvider>().clearMessages();
-    });
+    _listener = AppLifecycleListener(
+      onResume: () => context.read<AuthProvider>().checkVerifiedQuietly(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
   }
 
   @override
@@ -43,7 +51,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 Text('Check your email', style: AppTheme.heading(size: 26)),
                 const SizedBox(height: 10),
                 Text(
-                  'We sent a verification link to\n$email\n\nTap the link, then come back here and press the button below.',
+                  'Open the verification link we sent to\n$email\n\nThen come back here. No email? Check your spam folder, or tap Resend link.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AppColors.muted, height: 1.4),
                 ),
@@ -59,7 +67,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 AppButton(
                   label: 'Resend link',
                   outlined: true,
-                  onPressed: () => context.read<AuthProvider>().resendVerification(),
+                  onPressed: auth.busy ? null : () => context.read<AuthProvider>().resendVerification(),
                 ),
                 const SizedBox(height: 8),
                 TextButton(

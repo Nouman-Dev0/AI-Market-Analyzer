@@ -4,7 +4,6 @@ import '../models/listing.dart';
 import '../models/price_estimate.dart';
 import 'analyzer_service.dart';
 import 'gemini_service.dart';
-import 'listing_service.dart';
 import 'price_service.dart';
 import 'report_service.dart';
 
@@ -12,27 +11,19 @@ import 'report_service.dart';
 /// and deterministic buying-decision rules.
 class CombinedReportService implements ReportService {
   CombinedReportService({
-    required this._listings,
     required this._analysis,
     required this._prices,
   });
 
-  final ListingService _listings;
   final AiAnalysisService _analysis;
   final PriceService _prices;
 
   @override
-  Future<DealReport> getReport(String listingId) async {
-    // Retrieve listing details.
-    final Listing listing =
-        await _listings.getListing(listingId);
-
+  Future<DealReport> getReport(Listing listing) async {
     // Run AI analysis and price estimation together.
-    final aiFuture = _analysis.analyzeListing(listingId);
-    final priceFuture = _prices.estimate(listing);
-
-    final ai = await aiFuture;
-    final PriceEstimate price = await priceFuture;
+    final priceFuture = _estimate(listing);
+    final ai = await _analysis.analyzeListing(listing.id);
+    final price = await priceFuture;
 
     // Generate the buying decision using the existing rule engine.
     final decision = decideVerdict(
@@ -48,40 +39,34 @@ class CombinedReportService implements ReportService {
       price: price,
     );
 
-    // Collect condition observations and concerns.
-    final conditionNotes = <String>[
-      ...ai.visibleObservations,
-      ...ai.possibleMismatches,
-      ...decision.concerns,
-    ];
-
-    if (listing.knownDefects.trim().isNotEmpty &&
-        listing.knownDefects.toLowerCase().trim() != 'none') {
-      conditionNotes.add(
-        'Seller-disclosed defects: ${listing.knownDefects}',
-      );
-    }
-
-    // Combine all buyer checks into one checklist.
-    final checklist = <String>[
-      ...buyerChecklist.tests,
-      ...buyerChecklist.questions,
-      ...buyerChecklist.negotiation,
-      ...BuyerChecklist.safety,
-    ];
-
-    // Return the complete deal report.
     return DealReport(
-      listingId: listingId,
+      listingId: listing.id,
       verdict: decision.verdict,
-      priceRangeMin: price.minPrice,
-      priceRangeMax: price.maxPrice,
+      priceRangeMin: price.hasEnoughData ? price.minPrice : null,
+      priceRangeMax: price.hasEnoughData ? price.maxPrice : null,
       comparableCount: price.comparableCount,
       dataFreshness: price.dataFreshness,
+      priceMessage: price.message,
+      imagesAnalyzed: ai.imagesAnalyzed,
+      imageStatus: ai.imageStatus.name,
       positives: decision.positives,
-      conditionNotes: conditionNotes,
+      concerns: decision.concerns,
+      conditionNotes: ai.visibleObservations,
+      possibleMismatches: ai.possibleMismatches,
       unverifiedClaims: ai.unverifiedClaims,
-      checklist: checklist,
+      checklist: buyerChecklist.tests,
+      questions: buyerChecklist.questions,
+      negotiationTips: buyerChecklist.negotiation,
+      safetyTips: BuyerChecklist.safety,
     );
+  }
+
+  /// A report without prices is still useful, so a failure is not an error.
+  Future<PriceEstimate> _estimate(Listing listing) async {
+    try {
+      return await _prices.estimate(listing);
+    } catch (_) {
+      return PriceEstimate.insufficientData(message: 'The price data could not be read.');
+    }
   }
 }

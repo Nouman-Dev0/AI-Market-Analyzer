@@ -8,12 +8,14 @@ enum ListingStatus { active, sold }
 
 /// A phone for sale. Dates are stored as milliseconds so the storage duo can
 /// convert to and from Firestore Timestamps however they like.
+///
+/// The seller's phone number is not here: everybody can read listings. Buyers
+/// get it through ContactService.
 class Listing {
   final String id;
   final String sellerId;
   final String sellerName;
   final String sellerCity;
-  final String sellerPhone; // only revealed on the product page after Call/WhatsApp is tapped
 
   // compulsory
   final String brand;
@@ -45,7 +47,6 @@ class Listing {
     required this.sellerId,
     required this.sellerName,
     required this.sellerCity,
-    required this.sellerPhone,
     required this.brand,
     required this.model,
     required this.storage,
@@ -79,7 +80,6 @@ class Listing {
         'sellerId': sellerId,
         'sellerName': sellerName,
         'sellerCity': sellerCity,
-        'sellerPhone': sellerPhone,
         'brand': brand,
         'model': model,
         'storage': storage,
@@ -107,7 +107,6 @@ class Listing {
         sellerId: (m['sellerId'] ?? '') as String,
         sellerName: (m['sellerName'] ?? '') as String,
         sellerCity: (m['sellerCity'] ?? '') as String,
-        sellerPhone: (m['sellerPhone'] ?? '') as String,
         brand: (m['brand'] ?? '') as String,
         model: (m['model'] ?? '') as String,
         storage: (m['storage'] ?? '') as String,
@@ -214,7 +213,6 @@ class ListingDraft {
       sellerId: seller.id,
       sellerName: seller.fullName,
       sellerCity: seller.city,
-      sellerPhone: seller.phone,
       brand: brand,
       model: model.trim(),
       storage: storage,

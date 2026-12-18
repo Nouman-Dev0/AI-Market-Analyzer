@@ -1,0 +1,12 @@
+project_id = "localloot"
+
+# The app logs in with Firebase, and Supabase's own check only knows Supabase
+# logins. handler.ts checks the Firebase login on every request instead.
+[functions.listing-photos]
+verify_jwt = false
+
+[functions.analyze-listing]
+verify_jwt = false
+
+[functions.seller-contact]
+verify_jwt = false

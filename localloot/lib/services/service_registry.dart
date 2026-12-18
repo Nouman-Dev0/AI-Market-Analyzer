@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'auth_service.dart';
+import 'contact_service.dart';
 import 'gemini_service.dart';
 import 'listing_service.dart';
 import 'order_service.dart';
@@ -21,6 +22,9 @@ class ServiceRegistry {
   static AuthService auth = _UnconnectedAuth();
 
   static ListingService listings = _UnconnectedListings();
+
+  /// Sellers' phone numbers.
+  static ContactService contacts = _UnconnectedContacts();
 
   static OrderService orders = _UnconnectedOrders();
 
@@ -60,6 +64,12 @@ class _UnconnectedAuth implements AuthService {
 }
 
 class _UnconnectedListings implements ListingService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw const BackendNotConnectedException();
+}
+
+class _UnconnectedContacts implements ContactService {
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw const BackendNotConnectedException();

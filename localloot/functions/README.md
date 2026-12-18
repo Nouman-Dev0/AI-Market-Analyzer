@@ -86,8 +86,9 @@ terminate the batch job) so that accounts and listings are saved in
 
 ## Photos
 
-The app uploads photos to the default Storage bucket
-(`lib/services/listing_photo_storage.dart`) at:
+With the local backend, the app uploads photos to the Storage emulator
+(`lib/services/emulator_photo_storage.dart`). The live app uses Supabase instead
+(see `supabase/README.md`), which this function cannot read yet. The path is:
 
     listing_photos/{sellerId}/{listingId}/{fileName}
 
@@ -95,9 +96,7 @@ The app uploads photos to the default Storage bucket
 - The function analyses whatever is in the folder, so the app deletes a file when
   its photo is removed from the listing. It never reads or fetches `photoUrls`,
   which is written by the client.
-- `storage.rules` lets only the seller write there. Deploy it once the bucket exists:
-
-      firebase deploy --only storage --project localloot-f9c4d
+- `storage.rules` lets only the seller write there.
 
 - Listings posted before uploads existed have no photos and are analysed as text
   only (`imageStatus: "unavailable"`).

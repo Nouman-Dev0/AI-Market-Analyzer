@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:localloot/core/constants.dart';
 import 'package:localloot/models/ai_analysis.dart';
 import 'package:localloot/models/deal_report.dart';
 import 'package:localloot/models/listing.dart';
 import 'package:localloot/models/price_estimate.dart';
 import 'package:localloot/providers/analysis_provider.dart';
 import 'package:localloot/screens/report/report_screen.dart';
+import 'package:localloot/services/combined_report_service.dart';
 import 'package:localloot/services/gemini_service.dart';
 import 'package:localloot/services/price_service.dart';
 import 'package:localloot/services/service_registry.dart';
@@ -80,19 +82,29 @@ const withPhotos = AiAnalysis(
 void main() {
   final original = ServiceRegistry.analysis;
   final originalPrices = ServiceRegistry.prices;
+  final originalReports = ServiceRegistry.reports;
   setUp(() => ServiceRegistry.prices = FakePrices(PriceEstimate.insufficientData()));
   tearDown(() {
     ServiceRegistry.analysis = original;
     ServiceRegistry.prices = originalPrices;
+    ServiceRegistry.reports = originalReports;
   });
 
-  Future<void> open(WidgetTester tester) =>
-      tester.pumpWidget(
+  /// The real report service, as main() connects it, with the fakes of this test.
+  void connect() => ServiceRegistry.reports = CombinedReportService(
+        analysis: ServiceRegistry.analysis,
+        prices: ServiceRegistry.prices,
+      );
+
+  Future<void> open(WidgetTester tester) {
+    connect();
+    return tester.pumpWidget(
         Provider(
           create: (_) => AnalysisProvider(),
           child: MaterialApp(home: ReportScreen(listing: listing)),
         ),
       );
+  }
 
   /// Everything on screen, including what is further down the list.
   String allText(WidgetTester tester) =>
@@ -107,7 +119,7 @@ void main() {
     ServiceRegistry.analysis = service;
 
     await open(tester);
-    expect(find.textContaining('Checking this listing'), findsOneWidget);
+    expect(find.textContaining('Preparing your Deal Report'), findsOneWidget);
 
     pending.complete(textOnly);
     await tester.pump();
@@ -119,26 +131,28 @@ void main() {
     expect(find.text('Battery health is 91 percent.'), findsOneWidget);
     expect(find.text('Test both cameras.'), findsOneWidget);
     expect(find.textContaining('No photos were checked'), findsOneWidget);
-    expect(find.text('Not enough evidence'), findsOneWidget);
     expect(find.text('What the photos appear to show'), findsNothing);
     expect(find.text('Seller says: Good · PTA approved · Battery 91%'), findsOneWidget);
   });
 
   testWidgets('shows photo observations and says when a list is empty', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000); // the whole report at once
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     ServiceRegistry.analysis = FakeAnalysis(() async => withPhotos);
     await open(tester);
     await tester.pump();
 
-    expect(find.text('Not enough evidence'), findsNothing);
     expect(find.textContaining('2 photos. Some photos could not be checked'), findsOneWidget);
     expect(find.text('There appears to be a scratch on the back.'), findsOneWidget);
     expect(find.textContaining('did not notice any'), findsOneWidget);
   });
 
   for (final (min, max, expected) in [
-    (60000, 70000, 'within this range'),
-    (50000, 60000, 'above this range'),
-    (70000, 80000, 'below this range'),
+    (60000, 70000, 'good compared with similar phones'),
+    (50000, 60000, 'a little above the estimated range'),
+    (40000, 50000, 'well above the estimated range'),
+    (99000, 99900, 'much lower than for similar phones'),
   ]) {
     testWidgets('compares the asking price: $expected', (tester) async {
       ServiceRegistry.analysis = FakeAnalysis(() async => textOnly);
@@ -146,10 +160,11 @@ void main() {
       await open(tester);
       await tester.pump();
       await tester.pump();
-      expect(find.text('Asking price: Rs. 64,321'), findsOneWidget);
-      expect(find.textContaining('Estimated fair range'), findsOneWidget);
+      expect(find.text('Rs. 64,321'), findsOneWidget);
+      expect(find.text(formatRs(min)), findsOneWidget);
+      expect(find.text(formatRs(max)), findsOneWidget);
       expect(find.textContaining(expected), findsOneWidget);
-      expect(find.textContaining('Based on 4 comparable phones'), findsOneWidget);
+      expect(find.textContaining('Source advertisements: 4'), findsOneWidget);
     });
   }
 
@@ -163,6 +178,27 @@ void main() {
     expect(find.textContaining('good compared with similar phones'), findsOneWidget);
   });
 
+  testWidgets('a phone is not called too expensive when its condition is the problem', (tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    ServiceRegistry.analysis = FakeAnalysis(() async => withPhotos);
+    ServiceRegistry.prices = FakePrices(range(64000, 70000));
+    connect();
+    final poor = Listing.fromMap({...listing.toMap(), 'condition': 'Poor'}, 'abc');
+    await tester.pumpWidget(Provider(
+      create: (_) => AnalysisProvider(),
+      child: MaterialApp(home: ReportScreen(listing: poor)),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    final text = allText(tester);
+    expect(text, contains('Not Recommended'));
+    expect(text, contains('rates the condition as poor'));
+    expect(text, isNot(contains('above the estimated')));
+  });
+
   testWidgets('forces no verdict and no range without enough data', (tester) async {
     tester.view.physicalSize = const Size(800, 3000); // the whole report at once
     tester.view.devicePixelRatio = 1;
@@ -173,11 +209,10 @@ void main() {
     await tester.pump();
 
     final text = allText(tester);
-    expect(text, contains('the verdict follows fixed rules'));
+    expect(text, contains('Decided by fixed rules'));
     expect(text, contains('Not enough comparable market data available.'));
-    expect(text, contains('Always inspect the phone in person.'));
-    expect(text, isNot(contains('range:')));
-    expect(text, isNot(contains('this range')));
+    expect(text, contains('Always inspect the phone'));
+    expect(text, isNot(contains('Estimated minimum')));
     for (final verdict in Verdict.values) {
       final shown = verdict == Verdict.insufficientInformation;
       expect(text.contains(verdict.label), shown, reason: verdict.label);
@@ -230,24 +265,29 @@ void main() {
     final pending = Completer<AiAnalysis>();
     final service = FakeAnalysis(() => pending.future);
     ServiceRegistry.analysis = service;
+    connect();
     final provider = AnalysisProvider();
 
-    final both = [provider.analyze('abc'), provider.analyze('abc')];
+    final both = [provider.report(listing), provider.report(listing)];
+    await Future<void>.value();
     expect(service.ids, ['abc']);
     pending.complete(textOnly);
-    expect(await Future.wait(both), [textOnly, textOnly]);
+    final reports = await Future.wait(both);
+    expect(reports.first, same(reports.last));
 
-    await provider.analyze('abc'); // finished, so this is a new request
+    await provider.report(listing); // finished, so this is a new request
     expect(service.ids, ['abc', 'abc']);
   });
 
   test('a request is not shared with the next user', () async {
     final service = FakeAnalysis(() => Completer<AiAnalysis>().future);
     ServiceRegistry.analysis = service;
+    connect();
     final provider = AnalysisProvider()..onUserChanged('first');
-    provider.analyze('abc');
+    provider.report(listing);
     provider.onUserChanged('second');
-    provider.analyze('abc');
+    provider.report(listing);
+    await Future<void>.value();
     expect(service.ids, ['abc', 'abc']);
   });
 

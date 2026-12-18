@@ -9,6 +9,10 @@ const bool kOrdersEnabled = false;
 
 const int kMinPhotos = 3;
 const int kMaxPhotos = 6;
+
+/// Where listing photos are stored. firestore.rules only accepts photos from
+/// here, so change both together.
+const String kSupabaseUrl = 'https://ikkkwaacmyoklxzqpqhq.supabase.co';
 const int kMinPasswordLength = 8;
 
 const List<String> kBrands = [

@@ -1,6 +1,9 @@
 
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import 'auth_service.dart';
@@ -10,16 +13,12 @@ class FirebaseAuthService implements AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   static const String _collection = 'users';
+  static const _saveTimeout = Duration(seconds: 20);
 
   Future<AppUser?> _getAppUser(User? user) async {
     if (user == null) return null;
 
-    final document = await _firestore
-        .collection(_collection)
-        .doc(user.uid)
-        .get();
-
-    final data = document.data() ?? {};
+    final data = await _loadProfile(user.uid);
 
     return AppUser(
       id: user.uid,
@@ -31,8 +30,44 @@ class FirebaseAuthService implements AuthService {
     );
   }
 
+  /// The saved profile. Without internet, the copy on this phone is used, and
+  /// only when there is none does this fail.
+  Future<Map<String, dynamic>> _loadProfile(String uid) async {
+    final document = _firestore.collection(_collection).doc(uid);
+
+    Map<String, dynamic>? saved;
+    try {
+      saved = (await document.get(const GetOptions(source: Source.cache))).data();
+    } on FirebaseException {
+      saved = null; // not on this phone yet
+    }
+
+    try {
+      final fresh = await document
+          .get(const GetOptions(source: Source.server))
+          .timeout(Duration(seconds: saved == null ? 20 : 4));
+      return fresh.data() ?? {};
+    } catch (_) {
+      if (saved != null) return saved;
+      throw Exception(
+        'Could not load your account. Check your internet connection and try again.',
+      );
+    }
+  }
+
   @override
   Future<AppUser?> getCurrentUser() async {
+    final user = _auth.currentUser;
+
+    // The email may have been verified in a browser since the last time.
+    if (user != null && !user.emailVerified) {
+      try {
+        await user.reload().timeout(const Duration(seconds: 5));
+      } catch (_) {
+        // Offline: the verify screen can check again.
+      }
+    }
+
     return _getAppUser(_auth.currentUser);
   }
 
@@ -56,30 +91,38 @@ class FirebaseAuthService implements AuthService {
         throw Exception('Account creation failed.');
       }
 
-      await user.updateDisplayName(fullName.trim());
-
-      await _firestore.collection(_collection).doc(user.uid).set({
-        'fullName': fullName.trim(),
-        'email': email.trim(),
-        'phone': phone,
-        'city': city,
-        'emailVerified': false,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      await user.reload();
-
-      final appUser = await _getAppUser(_auth.currentUser);
-
-      if (appUser == null) {
-        throw Exception('Could not load the new account.');
+      // The account exists from here on, and signing up again would say that
+      // the email is taken. So a lost connection is not an error: the app asks
+      // for the details again (see AppUser.hasProfile).
+      var saved = true;
+      try {
+        // Without internet this would wait for ever.
+        await _firestore.collection(_collection).doc(user.uid).set({
+          'fullName': fullName.trim(),
+          'email': email.trim(),
+          'phone': phone,
+          'city': city,
+          'emailVerified': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        }).timeout(_saveTimeout);
+        await user.updateDisplayName(fullName.trim());
+      } on FirebaseAuthException catch (e) {
+        debugPrint('The display name was not saved: ${e.code}');
+      } catch (e) {
+        debugPrint('The profile was not saved at signup: $e');
+        saved = false;
       }
 
-      return appUser;
+      return AppUser(
+        id: user.uid,
+        fullName: fullName.trim(),
+        email: user.email ?? email.trim(),
+        phone: saved ? phone : '',
+        city: saved ? city : '',
+        emailVerified: false,
+      );
     } on FirebaseAuthException catch (e) {
       throw Exception(_authError(e.code));
-    } on FirebaseException catch (e) {
-      throw Exception(_firestoreError(e.code));
     }
   }
 
@@ -149,7 +192,11 @@ class FirebaseAuthService implements AuthService {
 
     if (user == null) return null;
 
-    await user.reload();
+    try {
+      await user.reload();
+    } on FirebaseAuthException catch (e) {
+      throw Exception(_authError(e.code));
+    }
 
     return _getAppUser(_auth.currentUser);
   }
@@ -202,7 +249,7 @@ class FirebaseAuthService implements AuthService {
         'fullName': fullName.trim(),
         'phone': phone,
         'city': city,
-      }, SetOptions(merge: true));
+      }, SetOptions(merge: true)).timeout(_saveTimeout);
 
       final updatedUser = await _getAppUser(user);
 
@@ -211,6 +258,10 @@ class FirebaseAuthService implements AuthService {
       }
 
       return updatedUser;
+    } on TimeoutException {
+      throw Exception('Could not save. Check your internet connection and try again.');
+    } on FirebaseAuthException catch (e) {
+      throw Exception(_authError(e.code));
     } on FirebaseException catch (e) {
       throw Exception(_firestoreError(e.code));
     }

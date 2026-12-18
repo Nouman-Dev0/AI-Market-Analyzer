@@ -1,11 +1,15 @@
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/app_colors.dart';
+import '../../core/constants.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_shimmer.dart';
+import '../../models/ai_analysis.dart';
 import '../../models/deal_report.dart';
 import '../../models/listing.dart';
+import '../../providers/analysis_provider.dart';
 import '../../services/gemini_service.dart';
 import '../../services/service_registry.dart';
 
@@ -26,9 +30,7 @@ class _ReportScreenState extends State<ReportScreen> {
   late Future<DealReport> _report = _load();
 
   Future<DealReport> _load() {
-    return ServiceRegistry.reports.getReport(
-      widget.listing.id,
-    );
+    return context.read<AnalysisProvider>().report(widget.listing);
   }
 
   void _retry() {
@@ -107,8 +109,6 @@ class _Report extends StatelessWidget {
     required this.report,
   });
 
-  String _formatPrice(int price) => 'PKR ${price.toString()}';
-
   Color _verdictColor(Verdict verdict) {
     switch (verdict) {
       case Verdict.mustBuy:
@@ -121,20 +121,15 @@ class _Report extends StatelessWidget {
     }
   }
 
-  Widget _evidenceNote() {
-    if (report.conditionNotes.isEmpty) {
-      return const InlineMessage(
-        text: 'No additional condition observations were returned. '
-            'This does not guarantee that the phone is defect-free.',
-        isError: false,
-      );
+  String _photoNote() {
+    final count = report.imagesAnalyzed;
+    if (count == 0) {
+      return 'No photos were checked. The AI only read the seller\'s description.';
     }
-
-    return const InlineMessage(
-      text: 'Review the condition observations below before making '
-          'a buying decision.',
-      isError: false,
-    );
+    final checked = 'The AI checked $count ${count == 1 ? 'photo' : 'photos'}.';
+    return report.imageStatus == ImageStatus.partial.name
+        ? '$checked Some photos could not be checked.'
+        : checked;
   }
 
   @override
@@ -147,7 +142,7 @@ class _Report extends StatelessWidget {
         const SizedBox(height: 16),
 
         _VerdictCard(
-          verdict: report.verdict,
+          report: report,
           color: _verdictColor(report.verdict),
         ),
 
@@ -159,18 +154,27 @@ class _Report extends StatelessWidget {
           maxPrice: report.priceRangeMax,
           comparableCount: report.comparableCount,
           dataFreshness: report.dataFreshness,
-          formatPrice: _formatPrice,
+          message: report.priceMessage,
         ),
 
         const SizedBox(height: 12),
 
-        _evidenceNote(),
+        InlineMessage(text: _photoNote(), isError: false),
+
+        if (report.imagesAnalyzed > 0)
+          _Section(
+            icon: Icons.visibility_outlined,
+            title: 'What the photos appear to show',
+            items: report.conditionNotes,
+            emptyText: 'The AI had nothing to point out. '
+                'That does not mean the phone has no defects.',
+          ),
 
         _Section(
-          icon: Icons.visibility_outlined,
-          title: 'AI condition observations',
-          items: report.conditionNotes,
-          emptyText: 'No additional observations were provided.',
+          icon: Icons.compare_arrows_rounded,
+          title: 'Possible mismatches',
+          items: report.possibleMismatches,
+          emptyText: 'The AI did not notice any. It can miss things.',
         ),
 
         _Section(
@@ -181,13 +185,13 @@ class _Report extends StatelessWidget {
               'Still confirm the details with the seller.',
         ),
 
-        _Section(
-          icon: Icons.checklist_rounded,
-          title: 'Check in person',
-          items: report.checklist,
-          emptyText: 'No specific checks were suggested. '
-              'Always inspect and test the phone.',
-        ),
+        for (final (icon, title, items) in [
+          (Icons.checklist_rounded, 'Check in person', report.checklist),
+          (Icons.chat_bubble_outline_rounded, 'Ask the seller', report.questions),
+          (Icons.handshake_outlined, 'Negotiation tips', report.negotiationTips),
+          (Icons.shield_outlined, 'Stay safe', report.safetyTips),
+        ])
+          if (items.isNotEmpty) _Section(icon: icon, title: title, items: items),
 
         const SizedBox(height: 8),
 
@@ -195,7 +199,7 @@ class _Report extends StatelessWidget {
           'This is an estimated, preliminary buying assessment. '
           'Market prices are based on available asking-price data, '
           'not confirmed sales. AI observations can be wrong. '
-          'Always inspect the phone and verify its details in person',
+          'Always inspect the phone and verify its details in person.',
           textAlign: TextAlign.center,
           style: TextStyle(
             color: AppColors.muted,
@@ -249,41 +253,16 @@ class _Summary extends StatelessWidget {
 }
 
 class _VerdictCard extends StatelessWidget {
-  final Verdict verdict;
+  final DealReport report;
   final Color color;
 
   const _VerdictCard({
-    required this.verdict,
+    required this.report,
     required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
-    String description;
-
-    switch (verdict) {
-      case Verdict.mustBuy:
-        description =
-            'The asking price is below the available estimated market range. '
-            'Inspect carefully before buying.';
-        break;
-      case Verdict.canBuy:
-        description =
-            'The asking price falls within the estimated market range. '
-            'Compare the phone condition before deciding.';
-        break;
-      case Verdict.notRecommended:
-        description =
-            'The asking price is above the estimated market range. '
-            'Consider negotiating or comparing other listings.';
-        break;
-      case Verdict.insufficientInformation:
-        description =
-            'There is not enough reliable market data to provide a '
-            'price-based buying recommendation.';
-        break;
-    }
-
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -307,7 +286,7 @@ class _VerdictCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            verdict.label,
+            report.verdict.label,
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -315,10 +294,41 @@ class _VerdictCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            description,
-            style: const TextStyle(height: 1.4),
+          const Text(
+            'Decided by fixed rules, for these reasons:',
+            style: TextStyle(height: 1.4),
           ),
+          for (final text in report.positives)
+            _Reason(icon: Icons.check_circle_outline, color: Colors.green, text: text),
+          for (final text in report.concerns)
+            _Reason(icon: Icons.error_outline, color: Colors.orange, text: text),
+        ],
+      ),
+    );
+  }
+}
+
+class _Reason extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  const _Reason({
+    required this.icon,
+    required this.color,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(height: 1.4))),
         ],
       ),
     );
@@ -331,7 +341,7 @@ class _PriceCard extends StatelessWidget {
   final int? maxPrice;
   final int? comparableCount;
   final String? dataFreshness;
-  final String Function(int) formatPrice;
+  final String? message;
 
   const _PriceCard({
     required this.askingPrice,
@@ -339,7 +349,7 @@ class _PriceCard extends StatelessWidget {
     required this.maxPrice,
     required this.comparableCount,
     required this.dataFreshness,
-    required this.formatPrice,
+    required this.message,
   });
 
   @override
@@ -369,7 +379,7 @@ class _PriceCard extends StatelessWidget {
 
           _PriceRow(
             label: 'Seller asking price',
-            value: formatPrice(askingPrice),
+            value: formatRs(askingPrice),
           ),
 
           const Divider(height: 24),
@@ -377,12 +387,12 @@ class _PriceCard extends StatelessWidget {
           if (hasRange) ...[
             _PriceRow(
               label: 'Estimated minimum',
-              value: formatPrice(minPrice!),
+              value: formatRs(minPrice!),
             ),
             const SizedBox(height: 10),
             _PriceRow(
               label: 'Estimated maximum',
-              value: formatPrice(maxPrice!),
+              value: formatRs(maxPrice!),
             ),
           ] else
             const Text(
@@ -391,7 +401,12 @@ class _PriceCard extends StatelessWidget {
               style: TextStyle(height: 1.4),
             ),
 
-          if (comparableCount != null) ...[
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Text(message!, style: const TextStyle(height: 1.4)),
+          ],
+
+          if (hasRange && comparableCount != null) ...[
             const SizedBox(height: 12),
             Text(
               'Source advertisements: $comparableCount',
@@ -402,7 +417,7 @@ class _PriceCard extends StatelessWidget {
             ),
           ],
 
-          if (dataFreshness != null) ...[
+          if (hasRange && dataFreshness != null) ...[
             const SizedBox(height: 4),
             Text(
               'Dataset: $dataFreshness',
@@ -416,8 +431,8 @@ class _PriceCard extends StatelessWidget {
           if (hasRange) ...[
             const SizedBox(height: 12),
             const Text(
-              'This is a model-level asking-price estimate. '
-              'Storage, PTA status and physical condition may differ.',
+              'Asking prices for the same model, storage and PTA status. '
+              'The condition of each phone may differ.',
               style: TextStyle(
                 fontSize: 12,
                 color: AppColors.muted,
@@ -466,13 +481,13 @@ class _Section extends StatelessWidget {
   final IconData icon;
   final String title;
   final List<String> items;
-  final String emptyText;
+  final String? emptyText;
 
   const _Section({
     required this.icon,
     required this.title,
     required this.items,
-    required this.emptyText,
+    this.emptyText,
   });
 
   @override
@@ -501,11 +516,11 @@ class _Section extends StatelessWidget {
               ),
             ],
           ),
-          if (items.isEmpty)
+          if (items.isEmpty && emptyText != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                emptyText,
+                emptyText!,
                 style: const TextStyle(height: 1.4),
               ),
             ),

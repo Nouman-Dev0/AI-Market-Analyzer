@@ -13,16 +13,28 @@ class AuthProvider extends ChangeNotifier {
   String? error;
   String? info;
 
-  bool awaitingVerification = false;
+  /// Why the previous session could not be restored, or null. The person is
+  /// still logged in then, so the app offers to try again.
+  String? startError;
+
+  /// Everyone has to verify their email, also after logging in or restarting.
+  bool get awaitingVerification => user != null && !user!.emailVerified;
 
   AuthService get _svc => ServiceRegistry.auth;
 
   /// Restores the previous session.
   Future<void> init() async {
+    startError = null;
+    if (initialized) {
+      initialized = false;
+      notifyListeners();
+    }
+
     try {
       user = await _svc.getCurrentUser();
-    } catch (_) {
+    } catch (e) {
       user = null;
+      startError = errorMessage(e);
     }
 
     initialized = true;
@@ -73,8 +85,12 @@ class AuthProvider extends ChangeNotifier {
         password: password,
       );
 
-      awaitingVerification = true;
-      await _svc.sendVerificationEmail();
+      // The account exists now, so this must not look like a failed signup.
+      try {
+        await _svc.sendVerificationEmail();
+      } catch (_) {
+        error = 'Your account is ready, but the email could not be sent. Tap Resend link.';
+      }
     });
   }
 
@@ -84,8 +100,6 @@ class AuthProvider extends ChangeNotifier {
         email: email,
         password: password,
       );
-
-      awaitingVerification = false;
     });
   }
 
@@ -112,14 +126,22 @@ class AuthProvider extends ChangeNotifier {
 
       user = fresh;
 
-      if (fresh == null || fresh.emailVerified) {
-        awaitingVerification = false;
-      }
-
       if (fresh != null && !fresh.emailVerified) {
         info = 'Not verified yet. Tap the link in your email first, then try again.';
       }
     });
+  }
+
+  /// For when the person comes back from their email app. Says nothing if the
+  /// email is not verified yet or there is no internet.
+  Future<void> checkVerifiedQuietly() async {
+    if (busy || !awaitingVerification) return;
+    try {
+      final fresh = await _svc.refreshUser();
+      if (fresh == null || fresh.id != user?.id) return;
+      user = fresh;
+      notifyListeners();
+    } catch (_) {}
   }
 
   Future<bool> signOut() {
@@ -127,7 +149,7 @@ class AuthProvider extends ChangeNotifier {
       await _svc.signOut();
 
       user = null;
-      awaitingVerification = false;
+      startError = null;
     });
   }
 
@@ -151,6 +173,9 @@ class AuthProvider extends ChangeNotifier {
     required String city,
   }) {
     return _run(() async {
+      // First, so that buyers never keep getting an old number.
+      await ServiceRegistry.contacts.saveMine(phone);
+
       user = await _svc.updateProfile(
         fullName: fullName,
         phone: phone,
