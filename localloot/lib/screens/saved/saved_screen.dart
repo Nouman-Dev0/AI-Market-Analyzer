@@ -1,20 +1,6 @@
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 
-<<<<<<< Updated upstream
-import '../../core/constants.dart';
-import '../../core/app_colors.dart';
-import '../../core/widgets/app_button.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/error_state.dart';
-import '../../core/widgets/heart_button.dart';
-import '../../core/widgets/loading_shimmer.dart';
-import '../../models/listing.dart';
-import '../../providers/listing_provider.dart';
-import '../listing/product_screen.dart' hide StatusChip;
-import '../orders/buy_request_sheet.dart';
-import 'compare_screen.dart';
-=======
 import '../../core/constants.dart'; // Imports the constants
 import '../../core/app_colors.dart'; // Imports the app colors
 import '../../core/widgets/app_button.dart'; // Imports the app button
@@ -24,10 +10,9 @@ import '../../core/widgets/heart_button.dart'; // Imports the heart button
 import '../../core/widgets/loading_shimmer.dart'; // Imports the loading shimmer
 import '../../models/listing.dart'; // Imports the listing data model
 import '../../providers/listing_provider.dart'; // Imports the listing provider
-import '../listing/product_screen.dart'; // Imports the product screen
+import '../listing/product_screen.dart' hide StatusChip; // Imports the product screen (its own StatusChip is hidden, the shared one is used)
 import '../orders/buy_request_sheet.dart'; // Imports the buy request sheet
 import 'compare_screen.dart'; // Imports the compare screen
->>>>>>> Stashed changes
 
 /// Saved tab: phones the user hearted. "Compare" lets them tick 2 or 3
 /// phones and see them side by side.
