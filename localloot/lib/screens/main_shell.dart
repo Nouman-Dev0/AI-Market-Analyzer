@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -13,7 +12,6 @@ import 'listing/sell_form_screen.dart';
 import 'profile/profile_screen.dart';
 import 'saved/saved_screen.dart';
 
-/// The app after login: four tabs and the round Sell button in the middle.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
 
@@ -22,139 +20,197 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  static const _barPadding = EdgeInsets.symmetric(horizontal: 16, vertical: 12);
-
   int _index = 0;
 
   @override
   void initState() {
     super.initState();
-    // Load orders once so the badge on My Listings is right from the start.
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (kOrdersEnabled && mounted) context.read<OrderProvider>().load();
+      if (!mounted) return;
+
+      if (kOrdersEnabled) {
+        context.read<OrderProvider>().load();
+      }
+    });
+  }
+
+  Future<void> _openSellScreen() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const SellFormScreen(),
+      ),
+    );
+
+    if (!mounted) return;
+
+    final listings = context.read<ListingProvider>();
+
+    await Future.wait([
+      listings.loadFeed(),
+      listings.loadMyListings(),
+    ]);
+  }
+
+  void _refreshSelectedTab(int index) {
+    final listings = context.read<ListingProvider>();
+
+    switch (index) {
+      case 0:
+        listings.loadFeed();
+        break;
+      case 1:
+        listings.loadMyListings();
+        break;
+      case 2:
+        listings.loadSaved();
+        break;
+      case 3:
+        listings.loadMyListings();
+        break;
+    }
+  }
+
+  void _onTabSelected(int index) {
+    if (_index == index) {
+      _refreshSelectedTab(index);
+      return;
+    }
+
+    setState(() {
+      _index = index;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final pending = context.watch<OrderProvider>().sellerPendingCount;
-    // Tab labels stop growing at 1.3x, like Flutter's own NavigationBar, and
-    // the bar gets taller to fit them.
-    final labelScaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
 
     return Scaffold(
+      backgroundColor: AppColors.splash,
+
       body: IndexedStack(
         index: _index,
         children: const [
           HomeScreen(),
-          SavedScreen(),
           MyListingsScreen(),
+          SavedScreen(),
           ProfileScreen(),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Sell a phone',
+
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'localLootSellButton',
+        onPressed: _openSellScreen,
         backgroundColor: AppColors.orange,
         foregroundColor: AppColors.forest,
-        shape: const CircleBorder(),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const SellFormScreen()),
+        elevation: 5,
+        highlightElevation: 7,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
         ),
-        child: const Icon(Icons.add_rounded, size: 34),
-      ),
-      bottomNavigationBar: BottomAppBar(
-        color: AppColors.forest,
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        padding: _barPadding,
-        height: math.max(80, _barPadding.vertical + _NavItem.heightFor(labelScaler)),
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: labelScaler),
-          child: Row(
-            children: [
-              _NavItem(icon: Icons.home_rounded, label: 'Home', selected: _index == 0, onTap: () => setState(() => _index = 0)),
-              _NavItem(
-                icon: Icons.favorite_rounded,
-                label: 'Saved',
-                selected: _index == 1,
-                onTap: () {
-                  setState(() => _index = 1);
-                  context.read<ListingProvider>().loadSaved();
-                },
-              ),
-              const SizedBox(width: 64),
-              _NavItem(
-                icon: Icons.sell_rounded,
-                label: 'My Listings',
-                selected: _index == 2,
-                badge: pending,
-                onTap: () => setState(() => _index = 2),
-              ),
-              _NavItem(icon: Icons.person_rounded, label: 'Profile', selected: _index == 3, onTap: () => setState(() => _index = 3)),
-            ],
+        icon: const Icon(
+          Icons.add_rounded,
+          size: 23,
+        ),
+        label: const Text(
+          'Sell Item',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 14,
+            letterSpacing: 0.2,
           ),
         ),
       ),
-    );
-  }
-}
 
-class _NavItem extends StatelessWidget {
-  static const _padding = 6.0;
-  static const _iconSize = 24.0;
-  static const _gap = 2.0;
-  static const _fontSize = 11.0;
-  static const _lineHeight = 1.4;
+      floatingActionButtonLocation:
+          FloatingActionButtonLocation.endFloat,
 
-  /// Height of one tab, rounded up so text rounding cannot overflow it.
-  static double heightFor(TextScaler scaler) =>
-      _padding * 2 + _iconSize + _gap + (scaler.scale(_fontSize) * _lineHeight).ceilToDouble();
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(
+             color: AppColors.forest.withValues(alpha: 0.08),
+              width: 1,
+            ),
+          ),
+          boxShadow: [
+            BoxShadow(
+          color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: NavigationBar(
+          height: 76,
+          selectedIndex: _index,
+          onDestinationSelected: _onTabSelected,
+          backgroundColor: Colors.white,
+          indicatorColor: AppColors.emeraldSoft,
+          elevation: 0,
+          labelBehavior:
+              NavigationDestinationLabelBehavior.alwaysShow,
 
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final int badge;
-  final VoidCallback onTap;
-
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.badge = 0,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Light text on the dark green bar. Orange marks the selected tab.
-    final color = selected ? AppColors.orange : AppColors.cream;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: _padding),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Badge(
-                isLabelVisible: badge > 0,
-                label: Text('$badge'),
-                child: Icon(icon, color: color, size: _iconSize),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(
+                Icons.home_outlined,
+                size: 23,
               ),
-              const SizedBox(height: _gap),
-              // Shrinks a long label to the tab width instead of cutting it off.
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: TextStyle(color: color, fontSize: _fontSize, height: _lineHeight),
-                  maxLines: 1,
+              selectedIcon: const Icon(
+                Icons.home_rounded,
+                size: 25,
+              ),
+              label: 'Home',
+            ),
+
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: pending > 0,
+                label: Text('$pending'),
+                child: const Icon(
+                  Icons.grid_view_outlined,
+                  size: 23,
                 ),
               ),
-            ],
-          ),
+              selectedIcon: Badge(
+                isLabelVisible: pending > 0,
+                label: Text('$pending'),
+                child: const Icon(
+                  Icons.grid_view_rounded,
+                  size: 25,
+                ),
+              ),
+              label: 'Listings',
+            ),
+
+            const NavigationDestination(
+              icon: Icon(
+                Icons.favorite_border_rounded,
+                size: 23,
+              ),
+              selectedIcon: Icon(
+                Icons.favorite_rounded,
+                size: 25,
+              ),
+              label: 'Saved',
+            ),
+
+            const NavigationDestination(
+              icon: Icon(
+                Icons.person_outline_rounded,
+                size: 23,
+              ),
+              selectedIcon: Icon(
+                Icons.person_rounded,
+                size: 25,
+              ),
+              label: 'Profile',
+            ),
+          ],
         ),
       ),
     );
