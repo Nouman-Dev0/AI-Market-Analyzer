@@ -24,7 +24,7 @@ class SellStepCondition extends StatelessWidget { // The sell step condition wid
       children: [ // The items inside, in order
         Text('Condition and price', style: AppTheme.heading(size: 22)), // Shows the text "Condition and price"
         const SizedBox(height: 4), // Empty space, 4 high
-        const Text('Fields marked * are required.', style: TextStyle(color: AppColors.textMuted)), // Shows the text "Fields marked * are required."
+        Text('Fields marked * are required.', style: TextStyle(color: AppColors.textMuted)), // Shows the text "Fields marked * are required."
         const SizedBox(height: 16), // Empty space, 16 high
         AppDropdown( // The app's standard dropdown
           label: 'Age of the phone *', // The label: 'Age of the phone *'
@@ -118,7 +118,7 @@ class SellStepCondition extends StatelessWidget { // The sell step condition wid
               if (state.hasError) // Only when the field has an error
                 Padding( // Adds empty space around its child
                   padding: const EdgeInsets.only(top: 6), // Space inside, around the content
-                  child: Text(state.errorText!, style: const TextStyle(color: AppColors.danger, fontSize: 12)), // Shows a piece of text
+                  child: Text(state.errorText!, style: TextStyle(color: AppColors.danger, fontSize: 12)), // Shows a piece of text
                 ),
             ],
           ),
@@ -126,7 +126,7 @@ class SellStepCondition extends StatelessWidget { // The sell step condition wid
         const SizedBox(height: 20), // Empty space, 20 high
         Text('Optional details', style: AppTheme.heading(size: 18)), // Shows the text "Optional details"
         const SizedBox(height: 4), // Empty space, 4 high
-        const Text( // Shows a piece of text
+        Text( // Shows a piece of text
           'More detail helps buyers trust your listing and gives the AI more to check.', // The text to show
           style: TextStyle(color: AppColors.textMuted, fontSize: 13), // Size, weight and colour of the text
         ),

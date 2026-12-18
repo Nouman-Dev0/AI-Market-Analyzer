@@ -40,7 +40,7 @@ class ListingStrengthBar extends StatelessWidget { // The listing strength bar w
             ),
           ),
           const SizedBox(height: 8), // Empty space, 8 high
-          Text(tip, style: const TextStyle(fontSize: 12.5, color: AppColors.textMuted)), // Shows a piece of text
+          Text(tip, style: TextStyle(fontSize: 12.5, color: AppColors.textMuted)), // Shows a piece of text
         ],
       ),
     );

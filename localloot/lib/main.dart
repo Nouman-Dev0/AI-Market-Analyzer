@@ -1,8 +1,8 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart'; // Imports the Firestore database
 import 'package:cloud_functions/cloud_functions.dart'; // Imports Firebase Cloud Functions
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth; // Imports Firebase login
 import 'package:flutter/foundation.dart'; // Imports Flutter basics such as ChangeNotifier and debugPrint
+import 'package:flutter/services.dart' show SystemUiOverlayStyle; // Imports the status bar style
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 import 'package:firebase_core/firebase_core.dart'; // Imports the Firebase startup code
@@ -12,6 +12,8 @@ import 'firebase_options.dart'; // Imports the firebase options
 
 import 'core/constants.dart'; // Imports the constants
 import 'core/app_theme.dart'; // Imports the app theme
+import 'core/app_colors.dart'; // Imports the app colors
+import 'core/theme_controller.dart'; // Imports the light/dark theme controller
 
 import 'providers/analysis_provider.dart'; // Imports the analysis provider
 import 'providers/auth_provider.dart'; // Imports the auth provider
@@ -35,6 +37,8 @@ import 'services/combined_report_service.dart'; // Imports the combined report s
 
 Future<void> main() async { // The app starts here
   WidgetsFlutterBinding.ensureInitialized(); // Prepares Flutter before other startup work
+
+  final themeController = await ThemeController.load(); // Reads the saved light/dark choice
 
   await Firebase.initializeApp( // Connects the app to Firebase
     options: DefaultFirebaseOptions.currentPlatform, // Uses the settings for this platform
@@ -71,7 +75,7 @@ Future<void> main() async { // The app starts here
     prices: ServiceRegistry.prices, // Uses the shared price service
   );
 
-  runApp(const LocalLootApp()); // Shows the app on the screen
+  runApp(LocalLootApp(themeController: themeController)); // Shows the app on the screen
 }
 
 /// Configure Firebase emulators for local development.
@@ -103,12 +107,17 @@ Future<void> _useEmulators() async { // Connects the app to the local test serve
 }
 
 class LocalLootApp extends StatelessWidget { // The local loot app widget; it holds no changing state
-  const LocalLootApp({super.key}); // Constructor
+  final ThemeController themeController; // The light/dark theme choice
+  const LocalLootApp({super.key, required this.themeController}); // Constructor
 
   @override // Replaces the version from the parent class
   Widget build(BuildContext context) { // Draws this widget
     return MultiProvider( // Returns the widget: shares several providers at once
       providers: [ // The shared state objects
+        ChangeNotifierProvider<ThemeController>.value( // Shares the light/dark choice with the screens
+          value: themeController, // The object made in main()
+        ),
+
         ChangeNotifierProvider( // Creates a provider and shares it with the screens below
           create: (_) => AuthProvider()..init(), // Creates the object
         ),
@@ -134,11 +143,18 @@ class LocalLootApp extends StatelessWidget { // The local loot app widget; it ho
           },
         ),
       ],
-      child: MaterialApp( // The root of the app
-        title: kAppName, // The title
-        debugShowCheckedModeBanner: false, // Hides the "debug" label
-        theme: AppTheme.dark, // Colours and fonts of the app (dark theme)
-        home: const AuthGate(), // The first screen
+      child: Consumer<ThemeController>( // Redraws the app when the theme changes
+        builder: (context, theme, _) => MaterialApp( // The root of the app
+          title: kAppName, // The title
+          debugShowCheckedModeBanner: false, // Hides the "debug" label
+          theme: AppTheme.current, // Colours and fonts of the app (light or dark)
+          themeAnimationDuration: Duration.zero, // Switches at once, so colours never mix
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>( // Status bar icons follow the theme
+            value: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark, // Light icons on dark, dark icons on light
+            child: child ?? const SizedBox.shrink(), // The app itself
+          ),
+          home: const AuthGate(), // The first screen
+        ),
       ),
     );
   }

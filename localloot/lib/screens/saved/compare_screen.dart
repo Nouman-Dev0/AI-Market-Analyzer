@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 
 import '../../core/constants.dart'; // Imports the constants
@@ -19,7 +18,7 @@ class CompareScreen extends StatelessWidget { // The compare screen widget; it h
       children: [ // The items inside, in order
         Padding( // Adds empty space around its child
           padding: const EdgeInsets.all(10), // Space inside, around the content: 10 on every side
-          child: Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)), // Shows a piece of text
+          child: Text(label, style: TextStyle(color: AppColors.textMuted, fontSize: 13)), // Shows a piece of text
         ),
         for (var i = 0; i < values.length; i++) // Goes through the phones
           Padding( // Adds empty space around its child
@@ -61,7 +60,7 @@ class CompareScreen extends StatelessWidget { // The compare screen widget; it h
                     width: 100, // Width: 100
                     height: 100, // Height: 100
                     child: l.photoUrls.isEmpty // Shows an icon when there is no photo
-                        ? Container(color: AppColors.raised, child: const Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
+                        ? Container(color: AppColors.raised, child: Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
                         : Image.network( // If not: shows an image
                             l.photoUrls.first, // The first photo
                             fit: BoxFit.cover, // How the image fills its space: cover
@@ -96,7 +95,7 @@ class CompareScreen extends StatelessWidget { // The compare screen widget; it h
                   0: const FixedColumnWidth(_labelWidth), // The first column holds the labels
                   for (var i = 0; i < listings.length; i++) i + 1: const FixedColumnWidth(_colWidth), // The other columns hold the phones
                 },
-                border: const TableBorder(horizontalInside: BorderSide(color: AppColors.line)), // The line around it
+                border: TableBorder(horizontalInside: BorderSide(color: AppColors.line)), // The line around it
                 defaultVerticalAlignment: TableCellVerticalAlignment.top, // Starts the text at the top of the cell
                 children: [ // The items inside, in order
                   header, // Puts the photos and names on top
@@ -120,7 +119,7 @@ class CompareScreen extends StatelessWidget { // The compare screen widget; it h
                           child: OutlinedButton( // A button with only a border
                             style: OutlinedButton.styleFrom( // The look of the button
                               foregroundColor: AppColors.primary, // Text and icon colour: bright green
-                              side: const BorderSide(color: AppColors.primary), // The line around the shape
+                              side: BorderSide(color: AppColors.primary), // The line around the shape
                             ),
                             onPressed: () => Navigator.push( // What happens when the button is pressed
                               context, // Passes the current screen context

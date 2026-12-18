@@ -113,11 +113,11 @@ class OrderDetailsScreen extends StatelessWidget { // The order details screen w
           children: [ // The items inside, in order
             Text(order.listingTitle, style: AppTheme.heading(size: 22)), // Shows a piece of text
             const SizedBox(height: 4), // Empty space, 4 high
-            Text(formatRs(order.listingPrice), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 17)), // Shows a piece of text
+            Text(formatRs(order.listingPrice), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 17)), // Shows a piece of text
             const SizedBox(height: 4), // Empty space, 4 high
             Text( // Shows a piece of text
               isBuyer ? 'Seller: ${order.sellerName}' : 'Buyer: ${order.buyerName}', // The name of the other person
-              style: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+              style: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
             ),
             const SizedBox(height: 18), // Empty space, 18 high
             if (closed) // When the order was stopped
@@ -200,7 +200,7 @@ class OrderDetailsScreen extends StatelessWidget { // The order details screen w
   List<Widget> _actions(BuildContext context, OrderProvider op, Order order, bool isBuyer) { // Chooses the buttons for this status
     const gap = SizedBox(height: 12); // Space between the items
     Widget note(String text) => // Builds a grey line of explanation
-        Text(text, style: const TextStyle(color: AppColors.textMuted, height: 1.4)); // Shows a piece of text
+        Text(text, style: TextStyle(color: AppColors.textMuted, height: 1.4)); // Shows a piece of text
 
     if (isBuyer) { // For the buyer
       switch (order.status) { // Depends on the status of the order

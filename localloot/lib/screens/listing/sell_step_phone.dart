@@ -21,7 +21,7 @@ class SellStepPhone extends StatelessWidget { // The sell step phone widget; it 
       children: [ // The items inside, in order
         Text('Phone details', style: AppTheme.heading(size: 22)), // Shows the text "Phone details"
         const SizedBox(height: 4), // Empty space, 4 high
-        const Text('Fields marked * are required.', style: TextStyle(color: AppColors.textMuted)), // Shows the text "Fields marked * are required."
+        Text('Fields marked * are required.', style: TextStyle(color: AppColors.textMuted)), // Shows the text "Fields marked * are required."
         const SizedBox(height: 16), // Empty space, 16 high
         AppDropdown( // The app's standard dropdown
           label: 'Brand *', // The label: 'Brand *'
@@ -65,7 +65,7 @@ class SellStepPhone extends StatelessWidget { // The sell step phone widget; it 
         const SizedBox(height: 8), // Empty space, 8 high
         Text('Optional details', style: AppTheme.heading(size: 18)), // Shows the text "Optional details"
         const SizedBox(height: 4), // Empty space, 4 high
-        const Text( // Shows a piece of text
+        Text( // Shows a piece of text
           'More detail helps buyers trust your listing and gives the AI more to check.', // The text to show
           style: TextStyle(color: AppColors.textMuted, fontSize: 13), // Size, weight and colour of the text
         ),

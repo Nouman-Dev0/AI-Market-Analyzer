@@ -22,7 +22,7 @@ InputDecoration appInputDecoration( // The shared look of all input fields
     counterText: '', // Hides the letter counter
     prefixIcon: prefix == null ? null : Icon(prefix, color: AppColors.textMuted), // The icon at the start of the field
     suffixIcon: suffix, // The icon at the end of the field
-    labelStyle: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+    labelStyle: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14), // Space inside the field
     border: border(AppColors.line), // The line around it
     enabledBorder: border(AppColors.line), // Border when not in use
@@ -153,7 +153,7 @@ class MultiChips extends StatelessWidget { // The multi chips widget; it holds n
           backgroundColor: AppColors.card, // Background colour: dark green
           selectedColor: AppColors.primary, // Selected color: bright green
           checkmarkColor: AppColors.onPrimary, // Checkmark color: dark
-          side: const BorderSide(color: AppColors.line), // The line around the shape
+          side: BorderSide(color: AppColors.line), // The line around the shape
           labelStyle: TextStyle(color: sel ? AppColors.onPrimary : AppColors.text), // Size, weight and colour of the text
           onSelected: (_) => onToggle(o), // What happens when it is selected
         );

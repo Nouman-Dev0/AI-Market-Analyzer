@@ -59,11 +59,11 @@ class _BuyRequestSheet extends StatelessWidget { // The buy request sheet widget
             Text('Send buy request', style: AppTheme.heading(size: 22)), // Shows the text "Send buy request"
             const SizedBox(height: 12), // Empty space, 12 high
             Text(listing.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)), // Shows a piece of text
-            Text(formatRs(listing.askingPrice), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows a piece of text
+            Text(formatRs(listing.askingPrice), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows a piece of text
             const SizedBox(height: 6), // Empty space, 6 high
-            Text('Seller: ${listing.sellerName}, ${listing.sellerCity}', style: const TextStyle(color: AppColors.textMuted)), // Shows a piece of text
+            Text('Seller: ${listing.sellerName}, ${listing.sellerCity}', style: TextStyle(color: AppColors.textMuted)), // Shows a piece of text
             if (listing.paymentPreferences.isNotEmpty) // Only when payment methods are given
-              Text('Accepts: ${listing.paymentPreferences.join(', ')}', style: const TextStyle(color: AppColors.textMuted)), // Shows a piece of text
+              Text('Accepts: ${listing.paymentPreferences.join(', ')}', style: TextStyle(color: AppColors.textMuted)), // Shows a piece of text
             const SizedBox(height: 16), // Empty space, 16 high
             const Text('How it works', style: TextStyle(fontWeight: FontWeight.w700)), // Shows the text "How it works"
             const SizedBox(height: 6), // Empty space, 6 high

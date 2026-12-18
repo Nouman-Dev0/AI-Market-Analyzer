@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants.dart';
@@ -53,7 +52,7 @@ class ListingCard extends StatelessWidget {
                     listing.photoUrls.isEmpty
                         ? Container(
                             color: AppColors.raised,
-                            child: const Icon(
+                            child: Icon(
                               Icons.phone_android_rounded,
                               size: 58,
                               color: AppColors.primary,
@@ -65,7 +64,7 @@ class ListingCard extends StatelessWidget {
                             errorBuilder: (context, error, stackTrace) {
                               return Container(
                                 color: AppColors.raised,
-                                child: const Icon(
+                                child: Icon(
                                   Icons.broken_image_outlined,
                                   size: 42,
                                   color: AppColors.primary,
@@ -83,13 +82,13 @@ class ListingCard extends StatelessWidget {
                             horizontal: 12,
                             vertical: 6,
                           ),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.accent,
                             borderRadius: BorderRadius.horizontal(
                               right: Radius.circular(8),
                             ),
                           ),
-                          child: const Text(
+                          child: Text(
                             'NEW',
                             style: TextStyle(
                               color: AppColors.onAccent,
@@ -130,7 +129,7 @@ class ListingCard extends StatelessWidget {
                         ),
                         child: Text(
                           listing.condition,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.text,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -151,7 +150,7 @@ class ListingCard extends StatelessWidget {
                       formatRs(listing.askingPrice),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
@@ -165,7 +164,7 @@ class ListingCard extends StatelessWidget {
                       listing.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -176,7 +175,7 @@ class ListingCard extends StatelessWidget {
 
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_outlined,
                           size: 14,
                           color: AppColors.textMuted,
@@ -187,14 +186,14 @@ class ListingCard extends StatelessWidget {
                             listing.sellerCity,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_rounded,
                           size: 17,
                           color: AppColors.primary,

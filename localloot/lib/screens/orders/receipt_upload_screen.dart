@@ -61,7 +61,7 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> { // The chan
             children: [ // The items inside, in order
               Text('Payment receipt', style: AppTheme.heading(size: 22)), // Shows the text "Payment receipt"
               const SizedBox(height: 8), // Empty space, 8 high
-              const Text( // Shows a piece of text
+              Text( // Shows a piece of text
                 'Pay the seller directly (Easypaisa, JazzCash or bank transfer) after you have inspected the phone, then upload the receipt. ' // The text to show
                 'Only you and the seller can see it. The seller checks their own account before confirming.', // The text to show
                 style: TextStyle(color: AppColors.textMuted, height: 1.4), // Size, weight and colour of the text
@@ -77,7 +77,7 @@ class _ReceiptUploadScreenState extends State<ReceiptUploadScreen> { // The chan
                 ),
                 clipBehavior: Clip.antiAlias, // Cuts off anything outside the corners
                 child: _receipt == null // Shows a hint until a photo is chosen
-                    ? const Center(child: Icon(Icons.receipt_long_outlined, size: 56, color: AppColors.textMuted)) // If so: centres its child
+                    ? Center(child: Icon(Icons.receipt_long_outlined, size: 56, color: AppColors.textMuted)) // If so: centres its child
                     : Image.file(_receipt!, fit: BoxFit.contain), // If not: shows an image
               ),
               const SizedBox(height: 14), // Empty space, 14 high

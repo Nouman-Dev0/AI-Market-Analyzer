@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 
@@ -83,7 +82,7 @@ class _Loading extends StatelessWidget { // The loading widget; it holds no chan
   Widget build(BuildContext context) { // Draws this widget
     return ListView( // Returns the widget: a scrolling list
       padding: const EdgeInsets.all(16), // Space inside, around the content: 16 on every side
-      children: const [ // The items inside, in order
+      children: [ // The items inside, in order
         Text( // Shows a piece of text
           'Preparing your Deal Report. This may take up to a minute.', // The text to show
           textAlign: TextAlign.center, // How the text lines up: center
@@ -195,7 +194,7 @@ class _Report extends StatelessWidget { // The report widget; it holds no changi
 
         const SizedBox(height: 8), // Empty space, 8 high
 
-        const Text( // Shows a piece of text
+        Text( // Shows a piece of text
           'This is an estimated, preliminary buying assessment. ' // The text to show
           'Market prices are based on available asking-price data, ' // The text to show
           'not confirmed sales. AI observations can be wrong. ' // The text to show
@@ -244,7 +243,7 @@ class _Summary extends StatelessWidget { // The summary widget; it holds no chan
           const SizedBox(height: 4), // Empty space, 4 high
           Text( // Shows a piece of text
             'Seller says: $details', // The text to show
-            style: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+            style: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
           ),
         ],
       ],
@@ -276,7 +275,7 @@ class _VerdictCard extends StatelessWidget { // The verdict card widget; it hold
       child: Column( // Places the items below one another
         crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
         children: [ // The items inside, in order
-          const Text( // Shows a piece of text
+          Text( // Shows a piece of text
             'PRELIMINARY BUYING VERDICT', // The text to show
             style: TextStyle( // Size, weight and colour of the text
               fontSize: 11, // Text size: 11
@@ -367,7 +366,7 @@ class _PriceCard extends StatelessWidget { // The price card widget; it holds no
       child: Column( // Places the items below one another
         crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
         children: [ // The items inside, in order
-          const Text( // Shows a piece of text
+          Text( // Shows a piece of text
             'MARKET PRICE COMPARISON', // The text to show
             style: TextStyle( // Size, weight and colour of the text
               fontSize: 11, // Text size: 11
@@ -410,7 +409,7 @@ class _PriceCard extends StatelessWidget { // The price card widget; it holds no
             const SizedBox(height: 12), // Empty space, 12 high
             Text( // Shows a piece of text
               'Source advertisements: $comparableCount', // The text to show
-              style: const TextStyle( // Size, weight and colour of the text
+              style: TextStyle( // Size, weight and colour of the text
                 fontSize: 12, // Text size: 12
                 color: AppColors.textMuted, // Colour: muted cream
               ),
@@ -421,7 +420,7 @@ class _PriceCard extends StatelessWidget { // The price card widget; it holds no
             const SizedBox(height: 4), // Empty space, 4 high
             Text( // Shows a piece of text
               'Dataset: $dataFreshness', // The text to show
-              style: const TextStyle( // Size, weight and colour of the text
+              style: TextStyle( // Size, weight and colour of the text
                 fontSize: 12, // Text size: 12
                 color: AppColors.textMuted, // Colour: muted cream
               ),
@@ -430,7 +429,7 @@ class _PriceCard extends StatelessWidget { // The price card widget; it holds no
 
           if (hasRange) ...[ // When there is a price range
             const SizedBox(height: 12), // Empty space, 12 high
-            const Text( // Shows a piece of text
+            Text( // Shows a piece of text
               'Asking prices for the same model, storage and PTA status. ' // The text to show
               'The condition of each phone may differ.', // The text to show
               style: TextStyle( // Size, weight and colour of the text
@@ -463,7 +462,7 @@ class _PriceRow extends StatelessWidget { // The price row widget; it holds no c
         Expanded( // Takes the space that is left
           child: Text( // Shows a piece of text
             label, // Shows the label
-            style: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+            style: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
           ),
         ),
         const SizedBox(width: 8), // Empty space, 8 wide

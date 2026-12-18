@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -119,7 +118,7 @@ class _FilterSheetState extends State<_FilterSheet> {
           const SizedBox(height: 3),
           Text(
             subtitle,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textMuted,
               fontSize: 12,
             ),
@@ -164,7 +163,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.tune_rounded,
                       color: AppColors.primary,
                       size: 22,
@@ -179,7 +178,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           'Filters',
                           style: AppTheme.heading(size: 22),
                         ),
-                        const Text(
+                        Text(
                           'Find the right phone for you',
                           style: TextStyle(
                             color: AppColors.textMuted,
@@ -191,7 +190,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   ),
                   TextButton(
                     onPressed: _reset,
-                    child: const Text(
+                    child: Text(
                       'Reset all',
                       style: TextStyle(
                         color: AppColors.primary,
@@ -259,7 +258,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     horizontal: 14,
                   ),
                   activeThumbColor: AppColors.primary,
-                  title: const Text(
+                  title: Text(
                     'Box and charger included',
                     style: TextStyle(
                       color: AppColors.text,
@@ -267,7 +266,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Show phones with original accessories',
                     style: TextStyle(
                       color: AppColors.textMuted,
@@ -381,7 +380,7 @@ class ActiveFilterChips extends StatelessWidget {
           label: Text(label),
           backgroundColor: AppColors.primarySoft,
           side: BorderSide.none,
-          labelStyle: const TextStyle(
+          labelStyle: TextStyle(
             color: AppColors.primary,
             fontSize: 12,
             fontWeight: FontWeight.w600,

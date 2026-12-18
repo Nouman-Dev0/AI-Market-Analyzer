@@ -1,4 +1,3 @@
-
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -83,7 +82,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                 color: AppColors.accent,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.phone_android_rounded,
                 color: AppColors.onAccent,
                 size: 25,
@@ -100,7 +99,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                     'Welcome to $kAppName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -113,7 +112,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                     'Hello, ${user?.firstName ?? 'there'}!',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       fontSize: 12,
                     ),
@@ -141,7 +140,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.location_on_rounded,
                       color: AppColors.accent,
                       size: 14,
@@ -154,7 +153,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                         city,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.text,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -189,11 +188,11 @@ class _HomeHeaderState extends State<HomeHeader> {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: 'Search phones, brands and models...',
-              hintStyle: const TextStyle(
+              hintStyle: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 12,
               ),
-              prefixIcon: const Icon(
+              prefixIcon: Icon(
                 Icons.search_rounded,
                 color: AppColors.primary,
                 size: 23,
@@ -202,7 +201,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                   ? null
                   : IconButton(
                       onPressed: _clearSearch,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.close_rounded,
                         color: AppColors.textMuted,
                       ),
@@ -223,7 +222,7 @@ class _HomeHeaderState extends State<HomeHeader> {
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(
+                borderSide: BorderSide(
                   color: AppColors.accent,
                   width: 1.5,
                 ),

@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -33,7 +32,7 @@ class ProductScreen extends StatelessWidget {
         backgroundColor: AppColors.background,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Product details',
           style: TextStyle(
             color: AppColors.text,
@@ -69,13 +68,13 @@ class ProductScreen extends StatelessWidget {
                       ),
                     ),
                     if (sold)
-                      const StatusChip(
+                      StatusChip(
                         label: 'Sold',
                         background: AppColors.mutedSoft,
                         foreground: AppColors.textMuted,
                       )
                     else if (isNew)
-                      const StatusChip(
+                      StatusChip(
                         label: 'NEW',
                         background: AppColors.accent,
                         foreground: AppColors.onAccent,
@@ -85,7 +84,7 @@ class ProductScreen extends StatelessWidget {
                 const SizedBox(height: 7),
                 Text(
                   listing.title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 21,
                     height: 1.3,
                     fontWeight: FontWeight.w700,
@@ -128,7 +127,7 @@ class ProductScreen extends StatelessWidget {
                     listing.description.trim().isEmpty
                         ? 'No description provided by the seller.'
                         : listing.description,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.text,
                       height: 1.6,
                       fontSize: 14,
@@ -185,7 +184,7 @@ class ProductScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (sold)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 10),
                     child: Text(
                       'This phone has been sold.',
@@ -226,7 +225,7 @@ class ProductScreen extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'AI estimates only. Always inspect the phone in person.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -265,7 +264,7 @@ class _GalleryState extends State<_Gallery> {
           color: AppColors.raised,
           borderRadius: BorderRadius.circular(22),
         ),
-        child: const Center(
+        child: Center(
           child: Icon(
             Icons.phone_android,
             size: 80,
@@ -303,7 +302,7 @@ class _GalleryState extends State<_Gallery> {
                   widget.photos[i],
                   fit: BoxFit.cover,
                   width: double.infinity,
-                  errorBuilder: (_, _, _) => const Center(
+                  errorBuilder: (_, _, _) => Center(
                     child: Icon(
                       Icons.broken_image_outlined,
                       size: 48,
@@ -328,7 +327,7 @@ class _GalleryState extends State<_Gallery> {
               ),
               child: Text(
                 '${_page + 1} / ${widget.photos.length}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -349,19 +348,19 @@ class _GalleryState extends State<_Gallery> {
                   color: Colors.black.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(30),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.swipe,
-                      color: AppColors.text,
+                      color: Colors.white,
                       size: 14,
                     ),
                     SizedBox(width: 5),
                     Text(
                       'Swipe photos',
                       style: TextStyle(
-                        color: AppColors.text,
+                        color: Colors.white,
                         fontSize: 11,
                       ),
                     ),
@@ -442,7 +441,7 @@ class _SectionHeading extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.text,
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -451,7 +450,7 @@ class _SectionHeading extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12,
                 ),
@@ -530,7 +529,7 @@ class _DefectsBox extends StatelessWidget {
               children: [
                 Text(
                   none ? 'No known defects' : 'Known defects',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.text,
                   ),
@@ -540,7 +539,7 @@ class _DefectsBox extends StatelessWidget {
                   none
                       ? 'The seller says there are no known defects.'
                       : defects,
-                  style: const TextStyle(
+                  style: TextStyle(
                     height: 1.4,
                     fontSize: 13,
                     color: AppColors.text,
@@ -580,7 +579,7 @@ class _DetailsCard extends StatelessWidget {
           _DetailRow('Age', l.ageRange),
           _DetailRow('Condition', l.condition),
           _DetailRow('Payment accepted', l.paymentPreferences.join(', ')),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Divider(color: AppColors.line),
           ),
@@ -625,7 +624,7 @@ class _DetailRow extends StatelessWidget {
             width: 125,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textMuted,
                 fontSize: 13,
               ),
@@ -743,7 +742,7 @@ class _SellerCardState extends State<_SellerCard> {
                 child: Center(
                   child: Text(
                     name.isEmpty ? '?' : name[0].toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.onPrimary,
                       fontWeight: FontWeight.w800,
                       fontSize: 21,
@@ -758,7 +757,7 @@ class _SellerCardState extends State<_SellerCard> {
                   children: [
                     Text(
                       name.isEmpty ? 'LocalLoot seller' : name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.text,
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
@@ -767,7 +766,7 @@ class _SellerCardState extends State<_SellerCard> {
                     const SizedBox(height: 5),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.location_on_outlined,
                           color: AppColors.textMuted,
                           size: 15,
@@ -776,7 +775,7 @@ class _SellerCardState extends State<_SellerCard> {
                         Expanded(
                           child: Text(
                             listing.sellerCity,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textMuted,
                               fontSize: 12,
                             ),
@@ -787,7 +786,7 @@ class _SellerCardState extends State<_SellerCard> {
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.verified_user_outlined,
                 color: AppColors.primary,
                 size: 21,
@@ -796,7 +795,7 @@ class _SellerCardState extends State<_SellerCard> {
           ),
           if (widget.showContact) ...[
             const SizedBox(height: 12),
-            const Divider(color: AppColors.line),
+            Divider(color: AppColors.line),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -840,7 +839,7 @@ class _SafetyCard extends StatelessWidget {
           color: AppColors.line,
         ),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(

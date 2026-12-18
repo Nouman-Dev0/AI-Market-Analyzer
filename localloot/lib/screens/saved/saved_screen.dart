@@ -106,7 +106,7 @@ class _SavedScreenState extends State<SavedScreen> { // The changing state of th
               onPressed: _toggleSelecting, // What happens when the button is pressed
               child: Text( // Shows a piece of text
                 _selecting ? 'Cancel' : 'Compare', // The text of the button
-                style: const TextStyle(color: AppColors.text, fontWeight: FontWeight.w700), // Size, weight and colour of the text
+                style: TextStyle(color: AppColors.text, fontWeight: FontWeight.w700), // Size, weight and colour of the text
               ),
             ),
         ],
@@ -173,7 +173,7 @@ class _SavedCard extends StatelessWidget { // The saved card widget; it holds no
                   width: 80, // Width: 80
                   height: 80, // Height: 80
                   child: listing.photoUrls.isEmpty // Shows an icon when there is no photo
-                      ? Container(color: AppColors.raised, child: const Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
+                      ? Container(color: AppColors.raised, child: Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
                       : Image.network( // If not: shows an image
                           listing.photoUrls.first, // The first photo of the phone
                           fit: BoxFit.cover, // How the image fills its space: cover
@@ -188,15 +188,15 @@ class _SavedCard extends StatelessWidget { // The saved card widget; it holds no
                   children: [ // The items inside, in order
                     Text(listing.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)), // Shows a piece of text
                     const SizedBox(height: 2), // Empty space, 2 high
-                    Text(formatRs(listing.askingPrice), style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)), // Shows a piece of text
+                    Text(formatRs(listing.askingPrice), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.primary)), // Shows a piece of text
                     const SizedBox(height: 4), // Empty space, 4 high
                     if (gone) // When it is sold
-                      const StatusChip(label: 'No longer available', background: AppColors.mutedSoft, foreground: AppColors.textMuted) // A small coloured label
+                      StatusChip(label: 'No longer available', background: AppColors.mutedSoft, foreground: AppColors.textMuted) // A small coloured label
                     else if (kOrdersEnabled && !selecting) // If not, the order button may be shown
                       TextButton( // A button that looks like plain text
                         style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 28), tapTargetSize: MaterialTapTargetSize.shrinkWrap), // A button that looks like plain text
                         onPressed: () => showBuyRequestSheet(context, listing), // What happens when the button is pressed
-                        child: const Text('Buy request', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows the text "Buy request"
+                        child: Text('Buy request', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows the text "Buy request"
                       ),
                   ],
                 ),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show SystemUiOverlayStyle; // Imports the status bar style
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 import 'package:google_fonts/google_fonts.dart'; // Imports Google Fonts
 
@@ -5,18 +6,22 @@ import 'app_colors.dart'; // Imports the app colors
 
 class AppTheme { // Defines the type "app theme"
   /// Bold serif used for titles, like the reference design.
-  static TextStyle heading({double size = 22, Color color = AppColors.text}) => // Text style for headings; size and colour can be changed
+  static TextStyle heading({double size = 22, Color? color}) => // Text style for headings; size and colour can be changed
       GoogleFonts.playfairDisplay( // Uses the Playfair Display font
         fontSize: size, // Text size
         fontWeight: FontWeight.w700, // How bold the text is: weight 700
-        color: color, // Colour
+        color: color ?? AppColors.text, // Colour (the text colour of the current theme)
       );
 
-  static ThemeData get dark { // Builds the dark theme of the app
+  /// The theme for the mode that is on now (light or dark).
+  /// Every colour comes from AppColors, which follows ThemeController.
+  static ThemeData get current { // Builds the theme of the app for the current mode
+    final brightness = AppColors.isDark ? Brightness.dark : Brightness.light; // Light or dark
     final base = ThemeData( // Starts from a basic Flutter theme
       useMaterial3: true, // Uses the newest Material design
-      brightness: Brightness.dark, // Tells Flutter this is a dark theme
-      colorScheme: const ColorScheme.dark( // The main colours of the dark theme
+      brightness: brightness, // Tells Flutter if this is a light or a dark theme
+      colorScheme: ColorScheme( // The main colours of the theme
+        brightness: brightness, // Light or dark
         primary: AppColors.primary, // The main colour: bright green
         onPrimary: AppColors.onPrimary, // Colour of text on the main colour
         secondary: AppColors.accent, // The second colour: orange
@@ -49,9 +54,10 @@ class AppTheme { // Defines the type "app theme"
         backgroundColor: AppColors.card, // Background colour: dark green
         foregroundColor: AppColors.text, // Text and icon colour: cream
         surfaceTintColor: Colors.transparent, // Keeps the bar the same colour while scrolling
+        systemOverlayStyle: AppColors.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark, // Status bar icons: light on dark, dark on light
         elevation: 0, // Size of the shadow: 0
         centerTitle: false, // The title is on the left
-        iconTheme: const IconThemeData(color: AppColors.text), // Cream icons in the top bar
+        iconTheme: IconThemeData(color: AppColors.text), // Cream icons in the top bar
         titleTextStyle: heading(size: 20, color: AppColors.text), // Cream heading style in the top bar
       ),
       elevatedButtonTheme: ElevatedButtonThemeData( // Look of every filled button
@@ -65,20 +71,20 @@ class AppTheme { // Defines the type "app theme"
           textStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 15), // Semi-bold button text, size 15
         ),
       ),
-      cardTheme: const CardThemeData( // Look of every card
+      cardTheme: CardThemeData( // Look of every card
         color: AppColors.card, // Card colour: dark green
         surfaceTintColor: Colors.transparent, // No extra tint on cards
       ),
-      dialogTheme: const DialogThemeData( // Look of every pop-up dialog
+      dialogTheme: DialogThemeData( // Look of every pop-up dialog
         backgroundColor: AppColors.raised, // Dialog colour: lighter dark green
         surfaceTintColor: Colors.transparent, // No extra tint on dialogs
       ),
-      bottomSheetTheme: const BottomSheetThemeData( // Look of every sheet that slides up from the bottom
+      bottomSheetTheme: BottomSheetThemeData( // Look of every sheet that slides up from the bottom
         backgroundColor: AppColors.card, // Sheet colour: dark green
         surfaceTintColor: Colors.transparent, // No extra tint on sheets
       ),
-      dividerTheme: const DividerThemeData(color: AppColors.line), // Colour of divider lines
-      snackBarTheme: const SnackBarThemeData( // Look of the messages at the bottom
+      dividerTheme: DividerThemeData(color: AppColors.line), // Colour of divider lines
+      snackBarTheme: SnackBarThemeData( // Look of the messages at the bottom
         backgroundColor: AppColors.raised, // Background colour: lighter dark green
         contentTextStyle: TextStyle(color: AppColors.text), // Cream message text
         actionTextColor: AppColors.primary, // Colour of the button inside a message

@@ -1,30 +1,123 @@
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 
-/// Every colour in the app lives here. The app uses a dark theme.
-/// Text rule: cream text on the dark surfaces (background, card, raised),
-/// dark text on the bright ones (primary green, orange accent).
+/// One full set of colours. The app has two: [AppPalette.dark] and [AppPalette.light].
+class AppPalette { // Holds every colour of one theme
+  final Color background; // page background
+  final Color card; // cards, top bar, bottom bar
+  final Color raised; // raised surfaces, dialogs, messages
+  final Color primary; // buttons, links, prices, highlights
+  final Color onPrimary; // text and icons on the primary colour
+  final Color accent; // Sell button, badges
+  final Color onAccent; // text and icons on the accent colour
+  final Color text; // main text
+  final Color textMuted; // small details
+  final Color line; // borders
+  final Color danger; // errors and delete buttons
+  final Color primarySoft; // see-through primary
+  final Color accentSoft; // see-through accent
+  final Color dangerSoft; // see-through red, behind error messages
+  final Color mutedSoft; // see-through grey, behind "Sold" labels
+  final Color verdictGreen; // "Must Buy" verdict
+  final Color verdictAmber; // warnings
+  final Color shadow; // base colour of shadows
+
+  const AppPalette({ // Constructor
+    required this.background,
+    required this.card,
+    required this.raised,
+    required this.primary,
+    required this.onPrimary,
+    required this.accent,
+    required this.onAccent,
+    required this.text,
+    required this.textMuted,
+    required this.line,
+    required this.danger,
+    required this.primarySoft,
+    required this.accentSoft,
+    required this.dangerSoft,
+    required this.mutedSoft,
+    required this.verdictGreen,
+    required this.verdictAmber,
+    required this.shadow,
+  });
+
+  /// Graphite + Emerald (dark)
+  static const dark = AppPalette(
+    background: Color(0xFF0F1115), // deep graphite
+    card: Color(0xFF171A21), // graphite
+    raised: Color(0xFF21252E), // lighter graphite
+    primary: Color(0xFF34D399), // emerald
+    onPrimary: Color(0xFF0F1115),
+    accent: Color(0xFFFBBF24), // amber
+    onAccent: Color(0xFF0F1115),
+    text: Color(0xFFF3F4F6), // soft white
+    textMuted: Color(0xFF9CA3AF), // cool grey
+    line: Color(0xFF2A2F3A), // graphite grey
+    danger: Color(0xFFF87171), // soft red
+    primarySoft: Color(0x2634D399),
+    accentSoft: Color(0x33FBBF24),
+    dangerSoft: Color(0x26F87171),
+    mutedSoft: Color(0x229CA3AF),
+    verdictGreen: Color(0xFF34D399),
+    verdictAmber: Color(0xFFFBBF24),
+    shadow: Color(0xFF000000),
+  );
+
+  /// Graphite + Emerald (light)
+  static const light = AppPalette(
+    background: Color(0xFFF3F5F4), // soft cool grey-green page
+    card: Color(0xFFFFFFFF), // white cards
+    raised: Color(0xFFE8EDEA), // light grey-green: dialogs, chips
+    primary: Color(0xFF047857), // deep emerald (readable on white)
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFFD97706), // deep amber
+    onAccent: Color(0xFF111827),
+    text: Color(0xFF111827), // near-black
+    textMuted: Color(0xFF6B7280), // grey
+    line: Color(0xFFDDE3E0), // soft border
+    danger: Color(0xFFDC2626), // red
+    primarySoft: Color(0x1F047857),
+    accentSoft: Color(0x33D97706),
+    dangerSoft: Color(0x1FDC2626),
+    mutedSoft: Color(0x226B7280),
+    verdictGreen: Color(0xFF047857),
+    verdictAmber: Color(0xFFD97706),
+    shadow: Color(0xFF1F2937),
+  );
+}
+
+/// Every colour in the app lives here. Screens keep using AppColors.text,
+/// AppColors.card and so on; the values follow the theme that is on now.
+/// [isDark] is set by ThemeController (core/theme_controller.dart).
 class AppColors { // Defines the type "app colors"
-  static const Color background = Color(0xFF0F1A15); // near-black green: page background
-  static const Color card = Color(0xFF1A2A22); // dark green: cards, top bar, bottom bar
-  static const Color raised = Color(0xFF243830); // lighter dark green: raised surfaces, dialogs, messages
-  static const Color primary = Color(0xFF4CAF82); // bright green: buttons, links, prices, highlights
-  static const Color onPrimary = Color(0xFF0F1A15); // dark text and icons on bright green
-  static const Color accent = Color(0xFFF28C3A); // orange: Sell button, badges
-  static const Color onAccent = Color(0xFF0F1A15); // dark text and icons on orange
-  static const Color text = Color(0xFFF6EFDF); // cream: main text
-  static const Color textMuted = Color(0xFFB8B2A0); // muted cream: small details
-  static const Color line = Color(0xFF33473D); // soft green-grey: borders
-  static const Color danger = Color(0xFFFF6B5E); // soft red: errors and delete buttons
-  static const Color splash = Color(0xFFFAF8F4); // background of the logo images
+  static bool isDark = true; // True while the dark theme is on
 
-  // Deal verdict colours (used by the report screen)
-  static const Color verdictGreen = primary; // Green for a "Must Buy" verdict
-  static const Color verdictAmber = accent; // Orange for warnings
-  static const Color verdictRed = danger; // Red for "Not Recommended"
-  static const Color verdictGrey = textMuted; // Grey for "Insufficient Information"
+  static AppPalette get _p => isDark ? AppPalette.dark : AppPalette.light; // The palette that is on now
 
-  static const Color primarySoft = Color(0x264CAF82); // Light see-through green
-  static const Color accentSoft = Color(0x33F28C3A); // Light see-through orange
-  static const Color dangerSoft = Color(0x26FF6B5E); // Light see-through red, behind error messages
-  static const Color mutedSoft = Color(0x22B8B2A0); // Light see-through grey, behind "Sold" labels
+  static Color get background => _p.background; // page background
+  static Color get card => _p.card; // cards, top bar, bottom bar
+  static Color get raised => _p.raised; // raised surfaces, dialogs, messages
+  static Color get primary => _p.primary; // buttons, links, prices, highlights
+  static Color get onPrimary => _p.onPrimary; // text and icons on primary
+  static Color get accent => _p.accent; // Sell button, badges
+  static Color get onAccent => _p.onAccent; // text and icons on accent
+  static Color get text => _p.text; // main text
+  static Color get textMuted => _p.textMuted; // small details
+  static Color get line => _p.line; // borders
+  static Color get danger => _p.danger; // errors and delete buttons
+  static Color get shadow => _p.shadow; // base colour of shadows
+
+  static const Color splash = Color(0xFFFAF8F4); // background of the logo images (same in both themes)
+
+  // Deal verdict colours (used by the report screen).
+  static Color get verdictGreen => _p.verdictGreen; // Green for a "Must Buy" verdict
+  static Color get verdictAmber => _p.verdictAmber; // Amber for warnings
+  static Color get verdictRed => _p.danger; // Red for "Not Recommended"
+  static Color get verdictGrey => _p.textMuted; // Grey for "Insufficient Information"
+
+  static Color get primarySoft => _p.primarySoft; // Light see-through primary
+  static Color get accentSoft => _p.accentSoft; // Light see-through accent
+  static Color get dangerSoft => _p.dangerSoft; // Light see-through red
+  static Color get mutedSoft => _p.mutedSoft; // Light see-through grey
 }

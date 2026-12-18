@@ -47,7 +47,7 @@ class AppButton extends StatelessWidget { // The app button widget; it holds no 
         style: OutlinedButton.styleFrom( // The look of the button
           minimumSize: const Size.fromHeight(50), // Full width, 50 high
           foregroundColor: AppColors.primary, // Text and icon colour: bright green
-          side: const BorderSide(color: AppColors.primary), // The line around the shape
+          side: BorderSide(color: AppColors.primary), // The line around the shape
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), // A shape with rounded corners
         ),
         onPressed: loading ? null : onPressed, // What happens when the button is pressed

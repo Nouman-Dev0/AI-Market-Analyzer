@@ -18,12 +18,12 @@ class ErrorState extends StatelessWidget { // The error state widget; it holds n
         child: Column( // Places the items below one another
           mainAxisSize: MainAxisSize.min, // How much space it takes along the main direction: min
           children: [ // The items inside, in order
-            const Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.textMuted), // Shows the cloud off icon
+            Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.textMuted), // Shows the cloud off icon
             const SizedBox(height: 14), // Empty space, 14 high
             Text( // Shows a piece of text
               message, // Shows the message
               textAlign: TextAlign.center, // How the text lines up: center
-              style: const TextStyle(fontSize: 15, color: AppColors.text), // Size, weight and colour of the text
+              style: TextStyle(fontSize: 15, color: AppColors.text), // Size, weight and colour of the text
             ),
             if (onRetry != null) ...[ // Shows the retry button only when retrying is possible
               const SizedBox(height: 18), // Empty space, 18 high

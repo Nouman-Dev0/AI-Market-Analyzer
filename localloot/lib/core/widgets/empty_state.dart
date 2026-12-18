@@ -31,7 +31,7 @@ class EmptyState extends StatelessWidget { // The empty state widget; it holds n
             Text( // Shows a piece of text
               message, // Shows the message
               textAlign: TextAlign.center, // How the text lines up: center
-              style: const TextStyle(fontSize: 15, color: AppColors.textMuted), // Size, weight and colour of the text
+              style: TextStyle(fontSize: 15, color: AppColors.textMuted), // Size, weight and colour of the text
             ),
             if (actionLabel != null && onAction != null) ...[ // Shows a button only when there is an action
               const SizedBox(height: 18), // Empty space, 18 high
@@ -50,14 +50,14 @@ class EmptyState extends StatelessWidget { // The empty state widget; it holds n
 /// Small coloured label such as "Active", "Sold", "Action needed".
 class StatusChip extends StatelessWidget { // The status chip widget; it holds no changing state
   final String label; // Holds the label (text)
-  final Color background; // Holds the background
-  final Color foreground; // Holds the foreground
+  final Color? background; // Holds the background (empty = the default)
+  final Color? foreground; // Holds the foreground (empty = the default)
 
   const StatusChip({ // Constructor; its values are listed below
     super.key, // The widget key, passed to the parent
     required this.label, // The label (required)
-    this.background = AppColors.primarySoft, // The background; default: AppColors.primarySoft
-    this.foreground = AppColors.primary, // The foreground; default: AppColors.primary
+    this.background, // The background; default: AppColors.primarySoft
+    this.foreground, // The foreground; default: AppColors.primary
   });
 
   @override // Replaces the version from the parent class
@@ -65,12 +65,12 @@ class StatusChip extends StatelessWidget { // The status chip widget; it holds n
     return Container( // Returns the widget: a box that can have colour, size and padding
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), // Space inside, around the content
       decoration: BoxDecoration( // Colour, border and corners of a box
-        color: background, // Colour
+        color: background ?? AppColors.primarySoft, // Colour
         borderRadius: BorderRadius.circular(20), // Rounds the corners: radius 20
       ),
       child: Text( // Shows a piece of text
         label, // Shows the label
-        style: TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600), // Size, weight and colour of the text
+        style: TextStyle(color: foreground ?? AppColors.primary, fontSize: 12, fontWeight: FontWeight.w600), // Size, weight and colour of the text
       ),
     );
   }

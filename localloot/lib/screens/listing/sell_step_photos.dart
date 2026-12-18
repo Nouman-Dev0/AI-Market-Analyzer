@@ -1,4 +1,3 @@
-
 import 'dart:io'; // Imports files and network errors
 
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
@@ -116,7 +115,7 @@ class SellStepPhotos extends StatelessWidget { // The sell step photos widget; i
                 width: 1.5, // Width: 1.5
               ),
             ),
-            child: const Column( // Places the items below one another
+            child: Column( // Places the items below one another
               mainAxisAlignment: MainAxisAlignment.center, // How items are spread along the main direction: center
               children: [ // The items inside, in order
                 Icon( // Shows an icon
@@ -149,7 +148,7 @@ class SellStepPhotos extends StatelessWidget { // The sell step photos widget; i
           'Add $kMinPhotos to $kMaxPhotos photos ' // The text to show
           '(${draft.photoCount} added): front, back, screen turned on, ' // The text to show
           'and any damage.', // The text to show
-          style: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+          style: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
         ),
         const SizedBox(height: 14), // Empty space, 14 high
         GridView.count( // A scrolling grid
@@ -213,11 +212,11 @@ class _PhotoTile extends StatelessWidget { // The photo tile widget; it holds no
             onTap: onRemove, // What happens on a tap
             child: Container( // A box that can have colour, size and padding
               padding: const EdgeInsets.all(3), // Space inside, around the content: 3 on every side
-              decoration: const BoxDecoration( // Colour, border and corners of a box
+              decoration: BoxDecoration( // Colour, border and corners of a box
                 color: AppColors.background, // Colour: near-black green
                 shape: BoxShape.circle, // The outline shape
               ),
-              child: const Icon( // Shows an icon
+              child: Icon( // Shows an icon
                 Icons.close, // The cross icon
                 size: 16, // Size: 16
                 color: AppColors.text, // Colour: cream
@@ -242,7 +241,7 @@ class _PreviewCard extends StatelessWidget { // The preview card widget; it hold
       height: 150, // Height: 150
       color: AppColors.raised, // Colour: lighter dark green
       alignment: Alignment.center, // Where the child is placed: center
-      child: const Icon( // Shows an icon
+      child: Icon( // Shows an icon
         Icons.phone_android, // The phone icon
         size: 48, // Size: 48
         color: AppColors.primary, // Colour: bright green
@@ -307,7 +306,7 @@ class _PreviewCard extends StatelessWidget { // The preview card widget; it hold
                     draft.condition, // The condition
                     draft.ageRange, // The age
                   ].where((s) => s.isNotEmpty).join(' - '), // Leaves out empty values and joins the rest
-                  style: const TextStyle( // Size, weight and colour of the text
+                  style: TextStyle( // Size, weight and colour of the text
                     color: AppColors.textMuted, // Colour: muted cream
                     fontSize: 12.5, // Text size: 12.5
                   ),

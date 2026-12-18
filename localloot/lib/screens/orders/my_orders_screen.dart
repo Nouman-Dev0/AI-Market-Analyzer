@@ -111,7 +111,7 @@ class OrderTile extends StatelessWidget { // The order tile widget; it holds no 
                 width: 64, // Width: 64
                 height: 64, // Height: 64
                 child: order.listingPhotoUrl == null // Shows an icon when there is no photo
-                    ? Container(color: AppColors.raised, child: const Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
+                    ? Container(color: AppColors.raised, child: Icon(Icons.phone_android, color: AppColors.primary)) // If so: a box that can have colour, size and padding
                     : Image.network( // If not: shows an image
                         order.listingPhotoUrl!, // The photo of the phone
                         fit: BoxFit.cover, // How the image fills its space: cover
@@ -125,21 +125,21 @@ class OrderTile extends StatelessWidget { // The order tile widget; it holds no 
                 crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
                 children: [ // The items inside, in order
                   Text(order.listingTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)), // Shows a piece of text
-                  Text(formatRs(order.listingPrice), style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows a piece of text
-                  Text(other, style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5)), // Shows a piece of text
+                  Text(formatRs(order.listingPrice), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows a piece of text
+                  Text(other, style: TextStyle(color: AppColors.textMuted, fontSize: 12.5)), // Shows a piece of text
                   const SizedBox(height: 6), // Empty space, 6 high
                   Wrap( // Places items in a row and wraps to the next line
                     spacing: 6, // Space between items in a row: 6
                     children: [ // The items inside, in order
                       StatusChip(label: order.status.label), // A small coloured label
                       if (_myTurn) // Only when this user has to act
-                        const StatusChip(label: 'Your turn', background: AppColors.accent, foreground: AppColors.onAccent), // A small coloured label
+                        StatusChip(label: 'Your turn', background: AppColors.accent, foreground: AppColors.onAccent), // A small coloured label
                     ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.textMuted), // Shows the chevron right icon
+            Icon(Icons.chevron_right, color: AppColors.textMuted), // Shows the chevron right icon
           ],
         ),
       ),
