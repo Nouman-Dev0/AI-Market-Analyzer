@@ -1,9 +1,14 @@
+<<<<<<< Updated upstream
 
 import 'dart:async';
+=======
+import 'dart:async'; // Imports timers, futures and timeouts
+>>>>>>> Stashed changes
 
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
+import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 
+<<<<<<< Updated upstream
 import '../../../core/constants.dart';
 import '../../../core/app_colors.dart';
 import '../../../providers/auth_provider.dart';
@@ -11,25 +16,45 @@ import '../../../providers/listing_provider.dart';
 
 class HomeHeader extends StatefulWidget {
   const HomeHeader({super.key});
+=======
+import '../../../core/constants.dart'; // Imports the constants
+import '../../../core/app_colors.dart'; // Imports the app colors
+import '../../../core/app_theme.dart'; // Imports the app theme
+import '../../../providers/auth_provider.dart'; // Imports the auth provider
+import '../../../providers/listing_provider.dart'; // Imports the listing provider
 
-  @override
-  State<HomeHeader> createState() => _HomeHeaderState();
+/// Dark green top area of Home: welcome line, city and the search bar.
+/// Search updates the feed about half a second after the user stops typing.
+class HomeHeader extends StatefulWidget { // The home header widget; it can change while open
+  const HomeHeader({super.key}); // Constructor
+>>>>>>> Stashed changes
+
+  @override // Replaces the version from the parent class
+  State<HomeHeader> createState() => _HomeHeaderState(); // Creates the state object for this widget
 }
 
+<<<<<<< Updated upstream
 class _HomeHeaderState extends State<HomeHeader> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focus = FocusNode();
 
   Timer? _debounce;
+=======
+class _HomeHeaderState extends State<HomeHeader> { // The changing state of the home header
+  final _controller = TextEditingController(); // Holds the typed controller
+  final _focus = FocusNode(); // Knows whether the search box is in use
+  Timer? _debounce; // Waits until the user stops typing
+>>>>>>> Stashed changes
 
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
-    _focus.dispose();
-    super.dispose();
+  @override // Replaces the version from the parent class
+  void dispose() { // Runs when the screen closes
+    _debounce?.cancel(); // Stops the previous waiting time
+    _controller.dispose(); // Frees the controller object from memory
+    _focus.dispose(); // Frees the focus object from memory
+    super.dispose(); // Runs Flutter's own cleanup
   }
 
+<<<<<<< Updated upstream
   void _search(String value) {
     _debounce?.cancel();
 
@@ -117,10 +142,63 @@ class _HomeHeaderState extends State<HomeHeader> {
                       color: AppColors.cream,
                       fontSize: 12,
                     ),
+=======
+  void _search(String text) { // Searches while the user types
+    _debounce?.cancel(); // Stops the previous waiting time
+    _debounce = Timer(const Duration(milliseconds: 450), () { // Waits a moment until the user stops typing
+      if (!mounted) return; // Stops if the screen was closed meanwhile
+      final lp = context.read<ListingProvider>(); // Gets the listing state once, without redrawing
+      lp.loadFeed(newFilter: lp.filter.copy()..query = text.trim()); // Loads the phones that match the text
+    });
+    setState(() {}); // Redraws the screen
+  }
+
+  void _clear() { // Empties the search box
+    _controller.clear(); // Removes the typed text
+    _search(''); // Searches without text, so all phones show
+  }
+
+  @override // Replaces the version from the parent class
+  Widget build(BuildContext context) { // Draws this widget
+    final user = context.watch<AuthProvider>().user; // The signed-in user
+    final query = context.select<ListingProvider, String>((p) => p.filter.query); // The search text in use
+
+    // Filters were reset somewhere else (sheet, empty state): clear the box too.
+    if (query.isEmpty && _controller.text.isNotEmpty && !_focus.hasFocus) { // When the search was reset somewhere else
+      WidgetsBinding.instance.addPostFrameCallback((_) { // Runs this after the first frame is drawn
+        if (mounted) _controller.clear(); // Empties the box too
+      });
+    }
+
+    final city = user?.city ?? ''; // The user's city, or empty
+    return Column( // Returns the widget: places the items below one another
+      mainAxisSize: MainAxisSize.min, // How much space it takes along the main direction: min
+      crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
+      children: [ // The items inside, in order
+        Row( // Places the items side by side
+          children: [ // The items inside, in order
+            Expanded( // Takes the space that is left
+              child: Column( // Places the items below one another
+                crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
+                children: [ // The items inside, in order
+                  Text( // Shows a piece of text
+                    'Welcome to $kAppName, ${user?.firstName ?? ''}', // Greets the user by first name
+                    maxLines: 1, // Most lines to show: 1
+                    overflow: TextOverflow.ellipsis, // What to do when the text is too long: ellipsis
+                    style: AppTheme.heading(size: 19, color: AppColors.text), // How it looks
+                  ),
+                  const SizedBox(height: 2), // Empty space, 2 high
+                  // Must stay on one line: HomeScreen sets the header height
+                  // for exactly two lines of text. Shrinks instead of wrapping.
+                  const FittedBox( // Makes the text smaller if it does not fit
+                    fit: BoxFit.scaleDown, // How the image fills its space: scale down
+                    child: Text(kTagline, maxLines: 1, style: TextStyle(color: AppColors.text, fontSize: 12.5)), // Shows a piece of text
+>>>>>>> Stashed changes
                   ),
                 ],
               ),
             ),
+<<<<<<< Updated upstream
 
             if (city.isNotEmpty)
               Container(
@@ -158,6 +236,27 @@ class _HomeHeaderState extends State<HomeHeader> {
                           color: Colors.white,
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
+=======
+            if (city.isNotEmpty) // Only when the city is known
+              Container( // A box that can have colour, size and padding
+                // Leaves room for the welcome text when the font is large.
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), // Size limits
+                margin: const EdgeInsets.only(left: 8), // Space outside the box
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), // Space inside, around the content
+                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)), // Colour, border and corners of a box
+                child: Row( // Places the items side by side
+                  mainAxisSize: MainAxisSize.min, // How much space it takes along the main direction: min
+                  children: [ // The items inside, in order
+                    const Icon(Icons.location_on, size: 14, color: AppColors.onPrimary), // Shows the location on icon
+                    const SizedBox(width: 3), // Empty space, 3 wide
+                    Flexible( // Lets the child shrink to fit
+                      child: FittedBox( // The content inside
+                        fit: BoxFit.scaleDown, // How the image fills its space: scale down
+                        child: Text( // Shows a piece of text
+                          city, // Passes on the city
+                          maxLines: 1, // Most lines to show: 1
+                          style: const TextStyle(color: AppColors.onPrimary, fontSize: 12, fontWeight: FontWeight.w600), // Size, weight and colour of the text
+>>>>>>> Stashed changes
                         ),
                       ),
                     ),
@@ -166,6 +265,7 @@ class _HomeHeaderState extends State<HomeHeader> {
               ),
           ],
         ),
+<<<<<<< Updated upstream
 
         const SizedBox(height: 12),
 
@@ -216,6 +316,29 @@ class _HomeHeaderState extends State<HomeHeader> {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
                 borderSide: BorderSide.none,
+=======
+        const SizedBox(height: 12), // Empty space, 12 high
+        SizedBox( // A box with a fixed size
+          height: 48, // Height: 48
+          child: TextField( // The content inside
+            controller: _controller, // Holds and reads the typed text
+            focusNode: _focus, // Connects the field to the focus object
+            onChanged: _search, // What happens when the value changes
+            textInputAction: TextInputAction.search, // Shows a search button on the keyboard
+            decoration: InputDecoration( // Label, icon and border of the text field
+              hintText: 'Search phones, e.g. iPhone 11', // Hint text: 'Search phones, e.g. iPhone 11'
+              hintStyle: const TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
+              filled: true, // Gives the field a background: yes
+              fillColor: AppColors.raised, // Background of the field: lighter dark green
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16), // Space inside the field
+              prefixIcon: const Icon(Icons.search, color: AppColors.primary), // Shows the search icon
+              suffixIcon: _controller.text.isEmpty // Shows the clear button only when there is text
+                  ? null // If so: nothing
+                  : IconButton(icon: const Icon(Icons.close, color: AppColors.textMuted), onPressed: _clear), // If not: a button with only an icon
+              border: OutlineInputBorder( // A border around the field
+                borderRadius: BorderRadius.circular(30), // Rounds the corners: radius 30
+                borderSide: BorderSide.none, // No border line
+>>>>>>> Stashed changes
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),

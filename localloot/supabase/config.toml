@@ -1,12 +1,12 @@
-project_id = "localloot"
+project_id = "localloot" # Name of the Supabase project folder
 
 # The app logs in with Firebase, and Supabase's own check only knows Supabase
 # logins. handler.ts checks the Firebase login on every request instead.
-[functions.listing-photos]
-verify_jwt = false
+[functions.listing-photos] # The photo function
+verify_jwt = false # The function checks the Firebase login itself
 
-[functions.analyze-listing]
-verify_jwt = false
+[functions.analyze-listing] # The AI function
+verify_jwt = false # The function checks the Firebase login itself
 
-[functions.seller-contact]
-verify_jwt = false
+[functions.seller-contact] # The phone number function
+verify_jwt = false # The function checks the Firebase login itself

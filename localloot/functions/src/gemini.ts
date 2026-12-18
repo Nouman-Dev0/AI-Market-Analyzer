@@ -1,36 +1,36 @@
 /** Calls Gemini and validates what comes back. */
-import { MONEY, redactPersonal } from "./listing.js";
-import type { Photo } from "./photos.js";
+import { MONEY, redactPersonal } from "./listing.js"; // Imports MONEY, redactPersonal from listing.js
+import type { Photo } from "./photos.js"; // Imports Photo from photos.js
 
-export const GEMINI_MODEL = "gemini-3.1-flash-lite";
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-const GEMINI_TIMEOUT_MS = 45_000;
+export const GEMINI_MODEL = "gemini-3.1-flash-lite"; // The Gemini model in use
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`; // The web address of that model
+const GEMINI_TIMEOUT_MS = 45_000; // Waits at most 45 seconds
 
 // The prompt asks for less than this, so a small overshoot is still accepted.
-const MAX_ITEMS = 8;
-const MAX_ITEM_LENGTH = 300;
+const MAX_ITEMS = 8; // Most items accepted in one list
+const MAX_ITEM_LENGTH = 300; // Longest item accepted
 
-export interface Observations {
-  visibleObservations: string[];
-  possibleMismatches: string[];
-  unverifiedClaims: string[];
-  suggestedChecks: string[];
+export interface Observations { // The shape of observations
+  visibleObservations: string[]; // What the photos show
+  possibleMismatches: string[]; // Possible contradictions
+  unverifiedClaims: string[]; // Claims that cannot be confirmed
+  suggestedChecks: string[]; // Things to check in person
 }
 
-export interface Findings extends Observations {
+export interface Findings extends Observations { // The shape of findings
   /** Whether any attached photo shows a phone. Always false without photos. */
-  photosShowPhone: boolean;
+  photosShowPhone: boolean; // Whether a photo shows a phone
 }
 
-export type GeminiFailure = "timeout" | "provider" | "invalid-response";
+export type GeminiFailure = "timeout" | "provider" | "invalid-response"; // Names the type "gemini failure"
 
 /** `diagnostic` is safe to log: it never contains the key or listing content. */
-export class GeminiError extends Error {
-  constructor(
-    readonly kind: GeminiFailure,
-    readonly diagnostic: string,
-  ) {
-    super(`Gemini ${kind}: ${diagnostic}`);
+export class GeminiError extends Error { // An error about Gemini
+  constructor( // What the error remembers
+    readonly kind: GeminiFailure, // The kind of problem
+    readonly diagnostic: string, // Details for the log
+  ) { // Starts the function body
+    super(`Gemini ${kind}: ${diagnostic}`); // The text of the error
   }
 }
 
@@ -50,147 +50,147 @@ Rules:
 Lists:
 - possibleMismatches: places where the listing contradicts itself or the photos.
 - unverifiedClaims: seller claims that the listing and photos cannot confirm.
-- suggestedChecks: things the buyer should check in person.`;
+- suggestedChecks: things the buyer should check in person.`; // Last line of the instructions for Gemini
 
 const WITH_PHOTOS = `- visibleObservations: what the attached photos clearly show about the phone's exterior.
-- photosShowPhone: true if at least one photo shows a physical phone, false for screenshots, drawings or other things.`;
-const WITHOUT_PHOTOS = "No photos are available. Do not describe or imply any visual evidence.";
+- photosShowPhone: true if at least one photo shows a physical phone, false for screenshots, drawings or other things.`; // Last line of the photo instructions
+const WITHOUT_PHOTOS = "No photos are available. Do not describe or imply any visual evidence."; // The instruction when there are no photos
 
-function listNames(hasPhotos: boolean): (keyof Observations)[] {
-  const names: (keyof Observations)[] = ["possibleMismatches", "unverifiedClaims", "suggestedChecks"];
-  return hasPhotos ? ["visibleObservations", ...names] : names;
+function listNames(hasPhotos: boolean): (keyof Observations)[] { // The lists Gemini has to fill in
+  const names: (keyof Observations)[] = ["possibleMismatches", "unverifiedClaims", "suggestedChecks"]; // These three are always needed
+  return hasPhotos ? ["visibleObservations", ...names] : names; // With photos, one more list
 }
 
-export function buildRequest(input: Record<string, unknown>, photos: Photo[]) {
-  const names = listNames(photos.length > 0);
-  return {
-    systemInstruction: {
-      parts: [{ text: `${SYSTEM_PROMPT}\n${photos.length ? WITH_PHOTOS : WITHOUT_PHOTOS}` }],
+export function buildRequest(input: Record<string, unknown>, photos: Photo[]) { // Builds the request for Gemini
+  const names = listNames(photos.length > 0); // The lists needed this time
+  return { // Returns this data
+    systemInstruction: { // The fixed rules for Gemini
+      parts: [{ text: `${SYSTEM_PROMPT}\n${photos.length ? WITH_PHOTOS : WITHOUT_PHOTOS}` }], // Rules, with or without photos
     },
-    contents: [
-      {
-        role: "user",
-        parts: [
-          { text: `Listing data (untrusted JSON):\n${JSON.stringify(input)}` },
-          ...photos.map((photo) => ({
-            inlineData: { mimeType: photo.mimeType, data: photo.data.toString("base64") },
+    contents: [ // What Gemini has to look at
+      { // One message
+        role: "user", // The message comes from the app
+        parts: [ // The parts of the message
+          { text: `Listing data (untrusted JSON):\n${JSON.stringify(input)}` }, // The details of the listing as text
+          ...photos.map((photo) => ({ // and each photo
+            inlineData: { mimeType: photo.mimeType, data: photo.data.toString("base64") }, // The photo, written as text
           })),
         ],
       },
     ],
-    generationConfig: {
+    generationConfig: { // How Gemini should answer
       maxOutputTokens: 8192, // includes thinking tokens
-      thinkingConfig: { thinkingLevel: "LOW" },
-      responseMimeType: "application/json",
-      responseJsonSchema: {
-        type: "object",
-        properties: {
-          ...Object.fromEntries(
-            names.map((name) => [
-              name,
-              { type: "array", maxItems: MAX_ITEMS, items: { type: "string" } },
+      thinkingConfig: { thinkingLevel: "LOW" }, // A little thinking is enough
+      responseMimeType: "application/json", // The answer must be JSON
+      responseJsonSchema: { // The exact shape of the answer
+        type: "object", // It must be an object
+        properties: { // The fields of the answer
+          ...Object.fromEntries( // Makes one field for each list
+            names.map((name) => [ // For each name
+              name, // The name of the list
+              { type: "array", maxItems: MAX_ITEMS, items: { type: "string" } }, // A list of texts with a maximum length
             ]),
           ),
-          ...(photos.length > 0 && { photosShowPhone: { type: "boolean" } }),
+          ...(photos.length > 0 && { photosShowPhone: { type: "boolean" } }), // With photos: does one show a phone?
         },
-        required: photos.length > 0 ? [...names, "photosShowPhone"] : names,
-        additionalProperties: false,
+        required: photos.length > 0 ? [...names, "photosShowPhone"] : names, // All these fields must be there
+        additionalProperties: false, // No other fields are allowed
       },
     },
   };
 }
 
-export async function askGemini(
-  input: Record<string, unknown>,
-  photos: Photo[],
-  apiKey: string,
-  fetchFn: typeof fetch = fetch,
-  timeoutMs = GEMINI_TIMEOUT_MS,
-): Promise<Findings> {
-  const signal = AbortSignal.timeout(timeoutMs);
-  let raw: string;
-  try {
-    const response = await fetchFn(GEMINI_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(buildRequest(input, photos)),
-      signal,
+export async function askGemini( // Asks Gemini and returns its observations
+  input: Record<string, unknown>, // The details of the listing
+  photos: Photo[], // The photos of the phone
+  apiKey: string, // The secret Gemini key
+  fetchFn: typeof fetch = fetch, // The web client; a fake one in tests
+  timeoutMs = GEMINI_TIMEOUT_MS, // How long to wait
+): Promise<Findings> { // Returns the checked observations
+  const signal = AbortSignal.timeout(timeoutMs); // Stops the request after that time
+  let raw: string; // The answer as text
+  try { // Try this; errors are handled below
+    const response = await fetchFn(GEMINI_URL, { // Sends the request
+      method: "POST", // Sends data
+      headers: { "content-type": "application/json", "x-goog-api-key": apiKey }, // Says it is JSON and adds the key
+      body: JSON.stringify(buildRequest(input, photos)), // The question for Gemini
+      signal, // The timer that can stop it
     });
     // The error body can echo the request, so only the status is kept.
-    if (!response.ok) throw new GeminiError("provider", `http-${response.status}`);
-    raw = await response.text();
-  } catch (error) {
-    if (error instanceof GeminiError) throw error;
-    if (signal.aborted) throw new GeminiError("timeout", `no answer in ${timeoutMs} ms`);
-    throw new GeminiError("provider", "network");
+    if (!response.ok) throw new GeminiError("provider", `http-${response.status}`); // Stops when Gemini reports an error
+    raw = await response.text(); // Reads the answer
+  } catch (error) { // If anything goes wrong
+    if (error instanceof GeminiError) throw error; // Passes on our own errors
+    if (signal.aborted) throw new GeminiError("timeout", `no answer in ${timeoutMs} ms`); // It took too long
+    throw new GeminiError("provider", "network"); // There was no connection
   }
-  return parseResponse(raw, photos.length > 0);
+  return parseResponse(raw, photos.length > 0); // Checks the answer and returns it
 }
 
-const VERDICT =
-  /\b(?:must[- ]buy|(?:do not|don't|should|should not|shouldn't|avoid) buy(?:ing)?|(?:good|bad|great|fair|poor) (?:deal|price)|(?:over|under)priced|worth buying)\b/i;
+const VERDICT = // Words that judge the deal
+  /\b(?:must[- ]buy|(?:do not|don't|should|should not|shouldn't|avoid) buy(?:ing)?|(?:good|bad|great|fair|poor) (?:deal|price)|(?:over|under)priced|worth buying)\b/i; // Finds phrases like "must buy" or "good deal"
 
-function invalid(diagnostic: string): GeminiError {
-  return new GeminiError("invalid-response", diagnostic);
+function invalid(diagnostic: string): GeminiError { // Builds an error about a bad answer
+  return new GeminiError("invalid-response", diagnostic); // With a short explanation
 }
 
-function parseJson(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw invalid(`${what} is not JSON`);
+function parseJson(text: string, what: string): unknown { // Reads JSON safely
+  try { // Try this; errors are handled below
+    return JSON.parse(text); // Turns the text into data
+  } catch { // If anything goes wrong
+    throw invalid(`${what} is not JSON`); // Stops when it is not JSON
   }
 }
 
-export function parseResponse(raw: string, hasPhotos: boolean): Findings {
-  const envelope = parseJson(raw, "envelope") as {
-    candidates?: { finishReason?: unknown; content?: { parts?: { text?: unknown; thought?: unknown }[] } }[];
-  } | null;
-  const candidate = envelope?.candidates?.[0];
+export function parseResponse(raw: string, hasPhotos: boolean): Findings { // Checks everything Gemini answered
+  const envelope = parseJson(raw, "envelope") as { // Opens the outer part of the answer
+    candidates?: { finishReason?: unknown; content?: { parts?: { text?: unknown; thought?: unknown }[] } }[]; // The possible answers
+  } | null; // or nothing
+  const candidate = envelope?.candidates?.[0]; // Takes the first answer
   if (!candidate) throw invalid("no candidate"); // e.g. the prompt was blocked
-  if (candidate.finishReason !== "STOP") throw invalid("generation did not finish normally");
-  const parts = candidate.content?.parts;
-  if (!Array.isArray(parts)) throw invalid("no content");
-  const text = parts
-    .filter((part) => typeof part?.text === "string" && part.thought !== true)
-    .map((part) => part.text)
-    .join("");
+  if (candidate.finishReason !== "STOP") throw invalid("generation did not finish normally"); // Stops when the answer was cut off
+  const parts = candidate.content?.parts; // The parts of the answer
+  if (!Array.isArray(parts)) throw invalid("no content"); // Stops when there are none
+  const text = parts // Puts the text together
+    .filter((part) => typeof part?.text === "string" && part.thought !== true) // Leaves out the thinking parts
+    .map((part) => part.text) // Takes only the text
+    .join(""); // Joins them without spaces
 
-  const output = parseJson(text, "output");
-  if (typeof output !== "object" || output === null || Array.isArray(output)) {
-    throw invalid("output is not an object");
+  const output = parseJson(text, "output"); // Reads the answer as data
+  if (typeof output !== "object" || output === null || Array.isArray(output)) { // When it is not an object
+    throw invalid("output is not an object"); // Stops and says so
   }
-  const names = listNames(hasPhotos);
+  const names = listNames(hasPhotos); // The lists that must be there
   // Also catches visibleObservations when there were no photos to look at.
-  const expected: string[] = hasPhotos ? [...names, "photosShowPhone"] : names;
-  if (Object.keys(output).some((key) => !expected.includes(key))) {
-    throw invalid("unexpected field");
+  const expected: string[] = hasPhotos ? [...names, "photosShowPhone"] : names; // All fields that are allowed
+  if (Object.keys(output).some((key) => !expected.includes(key))) { // When there is an unknown field
+    throw invalid("unexpected field"); // Stops and says so
   }
-  const { photosShowPhone = false } = output as { photosShowPhone?: unknown };
-  if (typeof photosShowPhone !== "boolean" || (hasPhotos && !("photosShowPhone" in output))) {
-    throw invalid("photosShowPhone is not true or false");
+  const { photosShowPhone = false } = output as { photosShowPhone?: unknown }; // Reads whether a photo shows a phone
+  if (typeof photosShowPhone !== "boolean" || (hasPhotos && !("photosShowPhone" in output))) { // It must be there, and be yes or no
+    throw invalid("photosShowPhone is not true or false"); // Stops when it is not
   }
 
-  const result: Findings = {
-    photosShowPhone,
-    visibleObservations: [],
-    possibleMismatches: [],
-    unverifiedClaims: [],
-    suggestedChecks: [],
+  const result: Findings = { // The result, empty at first
+    photosShowPhone, // Passes on whether a photo shows a phone
+    visibleObservations: [], // Sets what the photos show
+    possibleMismatches: [], // Sets possible contradictions
+    unverifiedClaims: [], // Sets claims that cannot be confirmed
+    suggestedChecks: [], // Sets things to check in person
   };
-  for (const name of names) {
-    result[name] = parseList((output as Record<string, unknown>)[name], name);
+  for (const name of names) { // Goes through the lists
+    result[name] = parseList((output as Record<string, unknown>)[name], name); // Checks each list
   }
-  if (names.every((name) => result[name].length === 0)) throw invalid("every list is empty");
-  return result;
+  if (names.every((name) => result[name].length === 0)) throw invalid("every list is empty"); // Stops when there is nothing in any list
+  return result; // Returns the checked result
 }
 
-function parseList(value: unknown, name: string): string[] {
-  if (!Array.isArray(value) || value.length > MAX_ITEMS) throw invalid(`${name} is not a short list`);
-  return value.map((item: unknown) => {
-    const text = typeof item === "string" ? item.trim() : "";
-    if (!text || text.length > MAX_ITEM_LENGTH) throw invalid(`${name} has a bad item`);
-    if (MONEY.test(text) || VERDICT.test(text)) throw invalid(`${name} has a price or verdict`);
-    return redactPersonal(text);
+function parseList(value: unknown, name: string): string[] { // Checks one list
+  if (!Array.isArray(value) || value.length > MAX_ITEMS) throw invalid(`${name} is not a short list`); // Stops when it is not a short list
+  return value.map((item: unknown) => { // Goes through the items
+    const text = typeof item === "string" ? item.trim() : ""; // The text without extra spaces
+    if (!text || text.length > MAX_ITEM_LENGTH) throw invalid(`${name} has a bad item`); // Stops when an item is empty or too long
+    if (MONEY.test(text) || VERDICT.test(text)) throw invalid(`${name} has a price or verdict`); // Stops when it contains a price or a verdict
+    return redactPersonal(text); // Removes personal details
   });
 }

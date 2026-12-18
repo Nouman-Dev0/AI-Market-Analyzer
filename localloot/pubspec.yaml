@@ -1,42 +1,42 @@
 
-name: localloot
-description: "A smart marketplace for used phones with AI-assisted deal reports."
-publish_to: 'none'
+name: localloot # Name of the project
+description: "A smart marketplace for used phones with AI-assisted deal reports." # Short description
+publish_to: 'none' # Never published as a package
 
-version: 1.0.0+1
+version: 1.0.0+1 # Version shown to users, and build number
 
-environment:
-  sdk: ^3.13.3
+environment: # What is needed to build it
+  sdk: ^3.13.3 # The Dart version
 
-dependencies:
-  flutter:
-    sdk: flutter
+dependencies: # Packages the app uses
+  flutter: # The Flutter framework
+    sdk: flutter # Comes with Flutter
 
-  cupertino_icons: ^1.0.8
-  provider: ^6.1.6
-  google_fonts: ^9.0.0
-  shimmer: ^4.0.0
-  image_picker: ^1.2.4
-  material_ui: ^1.13.0
-  url_launcher: ^6.3.3
-  http: ^1.7.0
+  cupertino_icons: ^1.0.8 # iPhone style icons
+  provider: ^6.1.6 # Shares state between screens
+  google_fonts: ^9.0.0 # The fonts
+  shimmer: ^4.0.0 # The loading effect
+  image_picker: ^1.2.4 # Camera and gallery
+  material_ui: ^1.13.0 # The Material widgets
+  url_launcher: ^6.3.3 # Opens the dialler and WhatsApp
+  http: ^1.7.0 # Web requests
 
   # Firebase
-  firebase_core: ^5.2.0
-  firebase_auth: ^7.1.0
-  cloud_firestore: ^7.2.0
-  firebase_storage: ^14.1.0
-  cloud_functions: ^7.1.0
+  firebase_core: ^5.2.0 # Firebase base package
+  firebase_auth: ^7.1.0 # Login
+  cloud_firestore: ^7.2.0 # Database
+  firebase_storage: ^14.1.0 # File storage, for local use and receipts
+  cloud_functions: ^7.1.0 # Server functions, for local use
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
+dev_dependencies: # Packages only for development
+  flutter_test: # Testing tools
+    sdk: flutter # Comes with Flutter
 
-  flutter_lints: ^6.0.0
+  flutter_lints: ^6.0.0 # Rules for clean code
 
-flutter:
-  uses-material-design: true
+flutter: # The Flutter framework
+  uses-material-design: true # Includes the Material icons
 
-  assets:
-    - assets/price_data.json
-    - assets/images/
+  assets: # Files that are put in the app
+    - assets/price_data.json # The price records
+    - assets/images/ # The logo and splash image

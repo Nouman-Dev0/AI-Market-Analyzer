@@ -1,213 +1,213 @@
 
-import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
+import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
+import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 
-import '../../core/constants.dart';
-import '../../core/app_colors.dart';
-import '../../core/app_theme.dart';
-import '../../core/widgets/empty_state.dart';
-import '../../models/listing.dart';
-import '../../models/order.dart';
-import '../../providers/auth_provider.dart';
-import '../../providers/listing_provider.dart';
-import '../../providers/order_provider.dart';
-import '../orders/my_orders_screen.dart';
-import 'change_password_screen.dart';
-import 'edit_profile_screen.dart';
+import '../../core/constants.dart'; // Imports the constants
+import '../../core/app_colors.dart'; // Imports the app colors
+import '../../core/app_theme.dart'; // Imports the app theme
+import '../../core/widgets/empty_state.dart'; // Imports the empty state
+import '../../models/listing.dart'; // Imports the listing data model
+import '../../models/order.dart'; // Imports the order data model
+import '../../providers/auth_provider.dart'; // Imports the auth provider
+import '../../providers/listing_provider.dart'; // Imports the listing provider
+import '../../providers/order_provider.dart'; // Imports the order provider
+import '../orders/my_orders_screen.dart'; // Imports my orders screen
+import 'change_password_screen.dart'; // Imports the change password screen
+import 'edit_profile_screen.dart'; // Imports the edit profile screen
 
 /// Profile tab: who I am, a few numbers, shortcuts and Logout.
-class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+class ProfileScreen extends StatefulWidget { // The profile screen widget; it can change while open
+  const ProfileScreen({super.key}); // Constructor
 
-  @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  @override // Replaces the version from the parent class
+  State<ProfileScreen> createState() => _ProfileScreenState(); // Creates the state object for this widget
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<ListingProvider>().loadMyListings();
-      if (kOrdersEnabled) context.read<OrderProvider>().load();
+class _ProfileScreenState extends State<ProfileScreen> { // The changing state of the profile screen
+  @override // Replaces the version from the parent class
+  void initState() { // Runs once when the screen opens
+    super.initState(); // Runs Flutter's own setup first
+    WidgetsBinding.instance.addPostFrameCallback((_) { // Runs this after the first frame is drawn
+      if (!mounted) return; // Stops if the screen was closed meanwhile
+      context.read<ListingProvider>().loadMyListings(); // Loads the user's own phones
+      if (kOrdersEnabled) context.read<OrderProvider>().load(); // Only when the orders feature is switched on
     });
   }
 
-  Future<void> _about() {
-    return showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('About $kAppName'),
-        content: const Text(
-          '$kTagline\n\nVersion 1.0.0\n\n'
-          'Stay safe: meet in a public place, inspect the phone in person, check the IMEI, '
-          'and pay only after you are happy with it.',
+  Future<void> _about() { // Shows information about the app
+    return showDialog<void>( // Opens a pop-up window
+      context: context, // Where it is shown
+      builder: (ctx) => AlertDialog( // Builds the widget
+        title: const Text('About $kAppName'), // Shows a piece of text
+        content: const Text( // Shows a piece of text
+          '$kTagline\n\nVersion 1.0.0\n\n' // The text to show
+          'Stay safe: meet in a public place, inspect the phone in person, check the IMEI, ' // The text to show
+          'and pay only after you are happy with it.', // The text to show
         ),
-        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))], // The buttons of the dialog or bar
       ),
     );
   }
 
-  Future<void> _logout() async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to log in again.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Log out')),
+  Future<void> _logout() async { // Handles "logout" when the user asks for it
+    final yes = await showDialog<bool>( // Waits for the answer of the pop-up
+      context: context, // Where it is shown
+      builder: (ctx) => AlertDialog( // Builds the widget
+        title: const Text('Log out?'), // Shows the text "Log out?"
+        content: const Text('You will need to log in again.'), // Shows the text "You will need to log in again."
+        actions: [ // The buttons of the dialog or bar
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')), // A button that looks like plain text
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Log out')), // A button that looks like plain text
         ],
       ),
     );
-    if (yes != true || !mounted) return;
-    final auth = context.read<AuthProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-    final ok = await auth.signOut();
-    if (!ok) messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Could not log out.')));
+    if (yes != true || !mounted) return; // Stops when the user said no or left the screen
+    final auth = context.read<AuthProvider>(); // Gets the auth state once, without redrawing
+    final messenger = ScaffoldMessenger.of(context); // Used to show messages at the bottom
+    final ok = await auth.signOut(); // Logs the user out
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Could not log out.'))); // Shows the result at the bottom
   }
 
-  Future<void> _verifyEmail() async {
-    final auth = context.read<AuthProvider>();
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _verifyEmail() async { // Handles "verify email" when the user asks for it
+    final auth = context.read<AuthProvider>(); // Gets the auth state once, without redrawing
+    final messenger = ScaffoldMessenger.of(context); // Used to show messages at the bottom
     // It may have been verified in a browser already.
-    if (!await auth.checkVerified()) {
-      messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Something went wrong.')));
-      return;
+    if (!await auth.checkVerified()) { // Checks first whether it is verified now
+      messenger.showSnackBar(SnackBar(content: Text(auth.error ?? 'Something went wrong.'))); // Shows the result at the bottom
+      return; // Stops here
     }
-    if (auth.user?.emailVerified ?? true) return;
-    final ok = await auth.resendVerification();
-    messenger.showSnackBar(SnackBar(
-      content: Text((ok ? auth.info : auth.error) ?? 'Something went wrong.'),
+    if (auth.user?.emailVerified ?? true) return; // Stops when it is verified
+    final ok = await auth.resendVerification(); // Sends the link again
+    messenger.showSnackBar(SnackBar( // Shows a message at the bottom
+      content: Text((ok ? auth.info : auth.error) ?? 'Something went wrong.'), // Shows a piece of text
     ));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
-    final lp = context.watch<ListingProvider>();
-    final op = context.watch<OrderProvider>();
+  @override // Replaces the version from the parent class
+  Widget build(BuildContext context) { // Draws this widget
+    final user = context.watch<AuthProvider>().user; // The signed-in user
+    final lp = context.watch<ListingProvider>(); // Gets the listing state and redraws when it changes
+    final op = context.watch<OrderProvider>(); // Gets the order state and redraws when it changes
 
-    if (user == null) {
-      return const Scaffold(body: EmptyState(icon: Icons.person_off_outlined, message: 'You are not logged in.'));
+    if (user == null) { // When the signed-in user is missing
+      return const Scaffold(body: EmptyState(icon: Icons.person_off_outlined, message: 'You are not logged in.')); // Returns the widget: the basic page layout
     }
 
-    final listed = lp.myListings.length;
-    final sold = lp.myListings.where((l) => l.status == ListingStatus.sold).length;
-    final bought = op.buying.where((o) => o.status == OrderStatus.completed).length;
+    final listed = lp.myListings.length; // How many phones the user posted
+    final sold = lp.myListings.where((l) => l.status == ListingStatus.sold).length; // How many of them are sold
+    final bought = op.buying.where((o) => o.status == OrderStatus.completed).length; // How many phones the user bought
 
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
+    return Scaffold( // Returns the widget: the basic page layout
+      body: ListView( // A scrolling list
+        padding: EdgeInsets.zero, // Space inside, around the content: none
+        children: [ // The items inside, in order
           // Header: dark green with light text
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 24, 20, 24),
-            color: AppColors.forest,
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 38,
-                  backgroundColor: AppColors.emerald,
-                  child: Text(
-                    user.fullName.trim().isEmpty ? '?' : user.fullName.trim()[0].toUpperCase(),
-                    style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w700),
+          Container( // A box that can have colour, size and padding
+            width: double.infinity, // Width: all the space there is
+            padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 24, 20, 24), // Space inside, around the content
+            color: AppColors.card, // Colour: dark green
+            child: Column( // Places the items below one another
+              children: [ // The items inside, in order
+                CircleAvatar( // A round picture or letter
+                  radius: 38, // Size of the circle: 38
+                  backgroundColor: AppColors.primary, // Background colour: bright green
+                  child: Text( // Shows a piece of text
+                    user.fullName.trim().isEmpty ? '?' : user.fullName.trim()[0].toUpperCase(), // The first letter of the name, or a question mark
+                    style: const TextStyle(color: AppColors.onPrimary, fontSize: 32, fontWeight: FontWeight.w700), // Size, weight and colour of the text
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(user.fullName, style: AppTheme.heading(size: 22, color: AppColors.cream)),
-                const SizedBox(height: 2),
-                Text(user.city, style: const TextStyle(color: AppColors.cream)),
-                const SizedBox(height: 10),
-                if (user.emailVerified)
-                  const StatusChip(label: 'Email verified', background: AppColors.emerald, foreground: Colors.white)
-                else
-                  TextButton(
-                    onPressed: _verifyEmail,
-                    child: const Text(
-                      'Verify email',
-                      style: TextStyle(color: AppColors.orange, fontWeight: FontWeight.w700),
+                const SizedBox(height: 12), // Empty space, 12 high
+                Text(user.fullName, style: AppTheme.heading(size: 22, color: AppColors.text)), // Shows a piece of text
+                const SizedBox(height: 2), // Empty space, 2 high
+                Text(user.city, style: const TextStyle(color: AppColors.text)), // Shows a piece of text
+                const SizedBox(height: 10), // Empty space, 10 high
+                if (user.emailVerified) // When the email is verified
+                  const StatusChip(label: 'Email verified', background: AppColors.primary, foreground: AppColors.onPrimary) // A small coloured label
+                else // Otherwise
+                  TextButton( // A button that looks like plain text
+                    onPressed: _verifyEmail, // What happens when the button is pressed
+                    child: const Text( // Shows a piece of text
+                      'Verify email', // The text to show
+                      style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.w700), // Size, weight and colour of the text
                     ),
                   ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
+          Padding( // Adds empty space around its child
+            padding: const EdgeInsets.all(16), // Space inside, around the content: 16 on every side
+            child: Column( // Places the items below one another
+              children: [ // The items inside, in order
                 // Quick numbers
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: _card(),
-                  child: Row(
-                    children: [
-                      _Stat(label: 'Listed', value: listed),
-                      _Stat(label: 'Sold', value: sold),
-                      if (kOrdersEnabled) _Stat(label: 'Bought', value: bought),
+                Container( // A box that can have colour, size and padding
+                  padding: const EdgeInsets.symmetric(vertical: 14), // Space inside, around the content
+                  decoration: _card(), // How the box looks
+                  child: Row( // Places the items side by side
+                    children: [ // The items inside, in order
+                      _Stat(label: 'Listed', value: listed), // Counter: listed
+                      _Stat(label: 'Sold', value: sold), // Counter: sold
+                      if (kOrdersEnabled) _Stat(label: 'Bought', value: bought), // Counter: bought
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 14), // Empty space, 14 high
                 // My details
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: _card(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text('My details', style: AppTheme.heading(size: 18)),
-                          const Spacer(),
-                          TextButton.icon(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                Container( // A box that can have colour, size and padding
+                  padding: const EdgeInsets.all(14), // Space inside, around the content: 14 on every side
+                  decoration: _card(), // How the box looks
+                  child: Column( // Places the items below one another
+                    crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
+                    children: [ // The items inside, in order
+                      Row( // Places the items side by side
+                        children: [ // The items inside, in order
+                          Text('My details', style: AppTheme.heading(size: 18)), // Shows the text "My details"
+                          const Spacer(), // Pushes the next item to the far side
+                          TextButton.icon( // A button that looks like plain text
+                            onPressed: () => Navigator.push( // What happens when the button is pressed
+                              context, // Passes the current screen context
+                              MaterialPageRoute(builder: (_) => const EditProfileScreen()), // Opens a new full screen
                             ),
-                            icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.emerald),
-                            label: const Text('Edit', style: TextStyle(color: AppColors.emerald, fontWeight: FontWeight.w700)),
+                            icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary), // Shows the edit icon
+                            label: const Text('Edit', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)), // Shows the text "Edit"
                           ),
                         ],
                       ),
-                      _Line('Name', user.fullName),
-                      _Line('Email', user.email),
-                      _Line('Phone', user.phone),
-                      _Line('City', user.city),
+                      _Line('Name', user.fullName), // Shows the name
+                      _Line('Email', user.email), // Shows the email
+                      _Line('Phone', user.phone), // Shows the phone
+                      _Line('City', user.city), // Shows the city
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
-                if (kOrdersEnabled)
-                  _MenuTile(
-                    icon: Icons.receipt_long_outlined,
-                    title: 'My Orders',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())),
+                const SizedBox(height: 14), // Empty space, 14 high
+                if (kOrdersEnabled) // Only when the orders feature is switched on
+                  _MenuTile( // One row of the menu
+                    icon: Icons.receipt_long_outlined, // The icon: receipt long icon
+                    title: 'My Orders', // The title: 'My Orders'
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyOrdersScreen())), // What happens on a tap
                   ),
-                _MenuTile(
-                  icon: Icons.lock_outline,
-                  title: 'Change password',
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
+                _MenuTile( // One row of the menu
+                  icon: Icons.lock_outline, // The icon: lock icon
+                  title: 'Change password', // The title: 'Change password'
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangePasswordScreen())), // What happens on a tap
                 ),
-                _MenuTile(icon: Icons.info_outline, title: 'About $kAppName', onTap: _about),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: OutlinedButton.icon(
-                    onPressed: _logout,
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Log out'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.danger,
-                      side: const BorderSide(color: AppColors.danger),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                _MenuTile(icon: Icons.info_outline, title: 'About $kAppName', onTap: _about), // Menu row that opens the app information
+                const SizedBox(height: 14), // Empty space, 14 high
+                SizedBox( // A box with a fixed size
+                  width: double.infinity, // Width: all the space there is
+                  height: 50, // Height: 50
+                  child: OutlinedButton.icon( // A button with only a border
+                    onPressed: _logout, // What happens when the button is pressed
+                    icon: const Icon(Icons.logout), // Shows the logout icon
+                    label: const Text('Log out'), // Shows the text "Log out"
+                    style: OutlinedButton.styleFrom( // The look of the button
+                      foregroundColor: AppColors.danger, // Text and icon colour: the app's "danger" colour
+                      side: const BorderSide(color: AppColors.danger), // The line around the shape
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)), // A shape with rounded corners
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 24), // Empty space, 24 high
               ],
             ),
           ),
@@ -216,74 +216,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  BoxDecoration _card() => BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
+  BoxDecoration _card() => BoxDecoration( // The white box used on this page
+        color: AppColors.card, // Colour: dark green
+        borderRadius: BorderRadius.circular(14), // Rounds the corners: radius 14
+        border: Border.all(color: AppColors.line), // The line around it
       );
 }
 
-class _Stat extends StatelessWidget {
-  final String label;
-  final int value;
-  const _Stat({required this.label, required this.value});
+class _Stat extends StatelessWidget { // The stat widget; it holds no changing state
+  final String label; // Holds the label (text)
+  final int value; // Holds the value (whole number)
+  const _Stat({required this.label, required this.value}); // Constructor with the values it needs
 
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text('$value', style: AppTheme.heading(size: 24)),
-          Text(label, style: const TextStyle(color: AppColors.muted, fontSize: 13)),
+  @override // Replaces the version from the parent class
+  Widget build(BuildContext context) { // Draws this widget
+    return Expanded( // Returns the widget: takes the space that is left
+      child: Column( // Places the items below one another
+        children: [ // The items inside, in order
+          Text('$value', style: AppTheme.heading(size: 24)), // Shows a piece of text
+          Text(label, style: const TextStyle(color: AppColors.textMuted, fontSize: 13)), // Shows a piece of text
         ],
       ),
     );
   }
 }
 
-class _Line extends StatelessWidget {
-  final String label;
-  final String value;
-  const _Line(this.label, this.value);
+class _Line extends StatelessWidget { // The line widget; it holds no changing state
+  final String label; // Holds the label (text)
+  final String value; // Holds the value (text)
+  const _Line(this.label, this.value); // Constructor with the values it needs
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 70, child: Text(label, style: const TextStyle(color: AppColors.muted))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
+  @override // Replaces the version from the parent class
+  Widget build(BuildContext context) { // Draws this widget
+    return Padding( // Returns the widget: adds empty space around its child
+      padding: const EdgeInsets.symmetric(vertical: 5), // Space inside, around the content
+      child: Row( // Places the items side by side
+        crossAxisAlignment: CrossAxisAlignment.start, // How items line up across the main direction: start
+        children: [ // The items inside, in order
+          SizedBox(width: 70, child: Text(label, style: const TextStyle(color: AppColors.textMuted))), // A box with a fixed size
+          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))), // Takes the space that is left
         ],
       ),
     );
   }
 }
 
-class _MenuTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  const _MenuTile({required this.icon, required this.title, required this.onTap});
+class _MenuTile extends StatelessWidget { // The menu tile widget; it holds no changing state
+  final IconData icon; // Holds the icon
+  final String title; // Holds the title (text)
+  final VoidCallback onTap; // Holds the action on a tap (action)
+  const _MenuTile({required this.icon, required this.title, required this.onTap}); // Constructor with the values it needs
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+  @override // Replaces the version from the parent class
+  Widget build(BuildContext context) { // Draws this widget
+    return Padding( // Returns the widget: adds empty space around its child
+      padding: const EdgeInsets.only(bottom: 10), // Space inside, around the content
       // A Material, not a coloured box: that would hide the tap effect.
-      child: Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: AppColors.line),
+      child: Material( // A surface that shows ripple effects
+        color: AppColors.card, // Colour: dark green
+        clipBehavior: Clip.antiAlias, // Cuts off anything outside the corners
+        shape: RoundedRectangleBorder( // A shape with rounded corners
+          borderRadius: BorderRadius.circular(14), // Rounds the corners: radius 14
+          side: const BorderSide(color: AppColors.line), // The line around the shape
         ),
-        child: ListTile(
-          leading: Icon(icon, color: AppColors.forest),
-          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          trailing: const Icon(Icons.chevron_right, color: AppColors.muted),
-          onTap: onTap,
+        child: ListTile( // A row with an icon, title and arrow
+          leading: Icon(icon, color: AppColors.primary), // Shows an icon
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)), // Shows a piece of text
+          trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted), // Shows the chevron right icon
+          onTap: onTap, // What happens on a tap
         ),
       ),
     );

@@ -1,66 +1,66 @@
 
-rules_version = '2';
+rules_version = '2'; // Version of the rules language
 
-service firebase.storage {
-  match /b/{bucket}/o {
+service firebase.storage { // These rules are for file storage
+  match /b/{bucket}/o { // Applies to all files
 
     // LISTING PHOTOS
-    match /listing_photos/{sellerId}/{listingId}/{fileName} {
-      allow read: if request.auth != null;
+    match /listing_photos/{sellerId}/{listingId}/{fileName} { // Photos of a listing
+      allow read: if request.auth != null; // Signed-in users can see them
 
-      allow delete: if request.auth != null
-        && request.auth.uid == sellerId;
+      allow delete: if request.auth != null // To delete, somebody must be signed in
+        && request.auth.uid == sellerId; // and be the seller
 
-      allow create, update: if request.auth != null
-        && request.auth.uid == sellerId
-        && request.resource.size <= 4 * 1024 * 1024
-        && request.resource.contentType in [
-          'image/jpeg',
-          'image/png'
+      allow create, update: if request.auth != null // To upload, somebody must be signed in
+        && request.auth.uid == sellerId // and be the seller
+        && request.resource.size <= 4 * 1024 * 1024 // At most 4 MB
+        && request.resource.contentType in [ // Only these file types
+          'image/jpeg', // JPEG photos
+          'image/png' // PNG photos
         ];
     }
 
     // ORDER PAYMENT RECEIPTS
-    match /order_receipts/{buyerId}/{orderId}/{fileName} {
+    match /order_receipts/{buyerId}/{orderId}/{fileName} { // Receipts of an order
 
-      function orderExists() {
-        return firestore.exists(
-          /databases/(default)/documents/orders/$(orderId)
+      function orderExists() { // Whether the order exists
+        return firestore.exists( // Looks in the database
+          /databases/(default)/documents/orders/$(orderId) // for this order
         );
       }
 
-      function orderData() {
-        return firestore.get(
-          /databases/(default)/documents/orders/$(orderId)
-        ).data;
+      function orderData() { // The data of the order
+        return firestore.get( // Reads it from the database
+          /databases/(default)/documents/orders/$(orderId) // for this order
+        ).data; // Takes its fields
       }
 
-      function isOrderBuyer() {
-        return request.auth != null
-          && request.auth.uid == buyerId
-          && orderExists()
-          && orderData().buyerId == buyerId;
+      function isOrderBuyer() { // Whether the person is the buyer
+        return request.auth != null // Must be signed in
+          && request.auth.uid == buyerId // and own this folder
+          && orderExists() // and the order must exist
+          && orderData().buyerId == buyerId; // and belong to the buyer
       }
 
-      function isOrderParticipant() {
-        return request.auth != null
-          && orderExists()
-          && (
-            orderData().buyerId == request.auth.uid
-            || orderData().sellerId == request.auth.uid
+      function isOrderParticipant() { // Whether the person belongs to the order
+        return request.auth != null // Must be signed in
+          && orderExists() // and the order must exist
+          && ( // and
+            orderData().buyerId == request.auth.uid // The buyer
+            || orderData().sellerId == request.auth.uid // or the seller
           );
       }
 
       // Only the buyer and seller of this order can read receipts.
-      allow read: if isOrderParticipant();
+      allow read: if isOrderParticipant(); // Only they can see the receipt
 
       // Only the buyer can upload a receipt for their own order.
-      allow create, update: if isOrderBuyer()
-        && request.resource.size <= 5 * 1024 * 1024
-        && request.resource.contentType == 'image/jpeg';
+      allow create, update: if isOrderBuyer() // Only the buyer can upload it
+        && request.resource.size <= 5 * 1024 * 1024 // At most 5 MB
+        && request.resource.contentType == 'image/jpeg'; // Only JPEG photos
 
       // Buyer can delete their own uploaded receipt.
-      allow delete: if isOrderBuyer();
+      allow delete: if isOrderBuyer(); // Only the buyer can delete it
     }
   }
 }

@@ -1,283 +1,283 @@
 
-rules_version = '2';
+rules_version = '2'; // Version of the rules language
 
 // The server (functions/) uses the Admin SDK, which these rules do not limit.
 // Everything not matched here is denied.
-service cloud.firestore {
-  match /databases/{database}/documents {
+service cloud.firestore { // These rules are for Firestore
+  match /databases/{database}/documents { // Applies to all documents of the database
 
-    function signedIn() {
-      return request.auth != null;
+    function signedIn() { // Whether somebody is signed in
+      return request.auth != null; // True when the request has a login
     }
 
-    function isUser(uid) {
-      return signedIn() && request.auth.uid == uid;
+    function isUser(uid) { // Whether the request comes from this person
+      return signedIn() && request.auth.uid == uid; // Signed in, and the id is the same
     }
 
-    function text(value, max) {
-      return value is string && value.size() <= max;
+    function text(value, max) { // Whether a value is text and not too long
+      return value is string && value.size() <= max; // Checks the type and the length
     }
 
-    function optionalText(value, max) {
-      return value == null || text(value, max);
+    function optionalText(value, max) { // The same, but the value may be missing
+      return value == null || text(value, max); // Empty, or valid text
     }
 
     // Only photos the seller uploaded: any other address could track the people
     // who open the listing. The second address is the local emulator's. Rules
     // have no loops, so the list is joined and checked as one text.
-    function photoList(list, sellerId) {
-      return list is list && list.size() <= 6
-        && (list.size() == 0 || (list.join(' ') + ' ').matches(
-          '((https://ikkkwaacmyoklxzqpqhq[.]supabase[.]co/storage/v1/object/public/listing-photos/'
-          + sellerId + '/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+[.](jpg|png)'
-          + '|http://(10[.]0[.]2[.]2|127[.]0[.]0[.]1|localhost|192[.]168[.][0-9]+[.][0-9]+):9199/v0/b/[^ ]+) )+'));
+    function photoList(list, sellerId) { // Whether all photo links are allowed
+      return list is list && list.size() <= 6 // A list with at most 6 links
+        && (list.size() == 0 || (list.join(' ') + ' ').matches( // Empty, or every link fits this pattern
+          '((https://ikkkwaacmyoklxzqpqhq[.]supabase[.]co/storage/v1/object/public/listing-photos/' // Links to the app's Supabase storage
+          + sellerId + '/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+[.](jpg|png)' // In the seller's own folder, JPG or PNG
+          + '|http://(10[.]0[.]2[.]2|127[.]0[.]0[.]1|localhost|192[.]168[.][0-9]+[.][0-9]+):9199/v0/b/[^ ]+) )+')); // Or links of the local test storage
     }
 
     // Only the choices in lib/core/constants.dart. Add new ones here first.
-    function optionList(list, choices) {
-      return list is list && list.size() <= 10 && list.hasOnly(choices);
+    function optionList(list, choices) { // Whether only allowed choices are used
+      return list is list && list.size() <= 10 && list.hasOnly(choices); // A short list with known values only
     }
 
-    function price(value) {
-      return value is int && value > 0 && value <= 10000000;
+    function price(value) { // Whether a price is valid
+      return value is int && value > 0 && value <= 10000000; // A whole number from 1 to ten million
     }
 
-    function isOrderParticipant(d) {
-      return signedIn()
-        && (request.auth.uid == d.buyerId
-          || request.auth.uid == d.sellerId);
+    function isOrderParticipant(d) { // Whether the person belongs to this order
+      return signedIn() // Must be signed in
+        && (request.auth.uid == d.buyerId // and be the buyer
+          || request.auth.uid == d.sellerId); // or the seller
     }
 
     // LISTINGS
-    match /listings/{listingId} {
-      allow read: if signedIn();
+    match /listings/{listingId} { // Rules for each listing
+      allow read: if signedIn(); // Every signed-in user can read listings
 
       // Only verified people can post, and the server sets the date.
-      allow create: if isUser(request.resource.data.sellerId)
-        && request.auth.token.email_verified == true
-        && request.resource.data.createdAt == request.time
-        && photoList(request.resource.data.get('photoUrls', []), request.auth.uid)
-        && validListing(request.resource.data);
+      allow create: if isUser(request.resource.data.sellerId) // People can only post for themselves
+        && request.auth.token.email_verified == true // The email must be verified
+        && request.resource.data.createdAt == request.time // The server sets the date
+        && photoList(request.resource.data.get('photoUrls', []), request.auth.uid) // The photos must be the seller's own
+        && validListing(request.resource.data); // All fields must be valid
 
-      allow update: if isUser(resource.data.sellerId)
-        && request.resource.data.sellerId == resource.data.sellerId
-        && request.resource.data.get('createdAt', null)
-          == resource.data.get('createdAt', null)
+      allow update: if isUser(resource.data.sellerId) // Only the seller can change a listing
+        && request.resource.data.sellerId == resource.data.sellerId // The seller cannot be changed
+        && request.resource.data.get('createdAt', null) // The date in the new version
+          == resource.data.get('createdAt', null) // must be the same as before
         // Older listings may keep the photos they have.
-        && (request.resource.data.get('photoUrls', []) == resource.data.get('photoUrls', [])
-          || photoList(request.resource.data.get('photoUrls', []), request.auth.uid))
-        && validListing(request.resource.data);
+        && (request.resource.data.get('photoUrls', []) == resource.data.get('photoUrls', []) // The photos are the same as before
+          || photoList(request.resource.data.get('photoUrls', []), request.auth.uid)) // or are allowed new photos
+        && validListing(request.resource.data); // All fields must be valid
 
-      allow delete: if isUser(resource.data.sellerId);
+      allow delete: if isUser(resource.data.sellerId); // Only the seller can delete a listing
 
       // No phone number: everybody who is signed in can read a listing. Older
       // listings that hold one can only be changed by removing it.
       // get() gives a default for fields that older listings do not have.
-      function validListing(d) {
-        return d.keys().hasOnly([
-            'sellerId', 'sellerName', 'sellerCity',
-            'brand', 'model', 'storage', 'ptaStatus', 'ageRange',
-            'askingPrice', 'condition', 'knownDefects', 'description',
-            'photoUrls', 'paymentPreferences', 'ram', 'originalPrice',
-            'batteryHealth', 'accessories', 'warranty',
-            'repairHistory', 'reasonForSelling', 'status', 'createdAt'
+      function validListing(d) { // Checks every field of a listing
+        return d.keys().hasOnly([ // No other fields are allowed
+            'sellerId', 'sellerName', 'sellerCity', // Fields about the seller
+            'brand', 'model', 'storage', 'ptaStatus', 'ageRange', // Fields about the phone
+            'askingPrice', 'condition', 'knownDefects', 'description', // Price, condition and description
+            'photoUrls', 'paymentPreferences', 'ram', 'originalPrice', // Photos, payment, RAM and old price
+            'batteryHealth', 'accessories', 'warranty', // Battery, accessories and warranty
+            'repairHistory', 'reasonForSelling', 'status', 'createdAt' // Repairs, reason, status and date
           ])
-          && text(d.sellerName, 100)
-          && text(d.sellerCity, 50)
-          && text(d.brand, 50)
-          && text(d.model, 100)
-          && d.model.size() > 0
-          && text(d.storage, 20)
-          && text(d.ptaStatus, 30)
-          && text(d.ageRange, 30)
-          && text(d.condition, 30)
-          && text(d.knownDefects, 1000)
-          && text(d.description, 5000)
-          && price(d.askingPrice)
-          && (d.get('originalPrice', null) == null || price(d.originalPrice))
-          && (d.get('batteryHealth', null) == null
-            || (d.batteryHealth is int
-              && d.batteryHealth >= 1
-              && d.batteryHealth <= 100))
-          && optionList(d.get('paymentPreferences', []), [
-            'Cash on meeting', 'Easypaisa', 'JazzCash', 'Bank transfer'
+          && text(d.sellerName, 100) // Name: at most 100 letters
+          && text(d.sellerCity, 50) // City: at most 50 letters
+          && text(d.brand, 50) // Brand: at most 50 letters
+          && text(d.model, 100) // Model: at most 100 letters
+          && d.model.size() > 0 // The model cannot be empty
+          && text(d.storage, 20) // Storage: at most 20 letters
+          && text(d.ptaStatus, 30) // PTA status: at most 30 letters
+          && text(d.ageRange, 30) // Age: at most 30 letters
+          && text(d.condition, 30) // Condition: at most 30 letters
+          && text(d.knownDefects, 1000) // Defects: at most 1000 letters
+          && text(d.description, 5000) // Description: at most 5000 letters
+          && price(d.askingPrice) // The price must be valid
+          && (d.get('originalPrice', null) == null || price(d.originalPrice)) // The old price is missing or valid
+          && (d.get('batteryHealth', null) == null // The battery health is missing
+            || (d.batteryHealth is int // or it is a whole number
+              && d.batteryHealth >= 1 // of at least 1
+              && d.batteryHealth <= 100)) // and at most 100
+          && optionList(d.get('paymentPreferences', []), [ // Payment methods from this list only
+            'Cash on meeting', 'Easypaisa', 'JazzCash', 'Bank transfer' // The allowed payment methods
           ])
-          && optionList(d.get('accessories', []), [
-            'Box', 'Charger', 'Cable', 'Earphones', 'Case'
+          && optionList(d.get('accessories', []), [ // Accessories from this list only
+            'Box', 'Charger', 'Cable', 'Earphones', 'Case' // The allowed accessories
           ])
-          && optionalText(d.get('ram', null), 20)
-          && optionalText(d.get('warranty', null), 1000)
-          && optionalText(d.get('repairHistory', null), 1000)
-          && optionalText(d.get('reasonForSelling', null), 1000)
-          && d.status in ['active', 'sold'];
+          && optionalText(d.get('ram', null), 20) // RAM: short text or missing
+          && optionalText(d.get('warranty', null), 1000) // Warranty: text or missing
+          && optionalText(d.get('repairHistory', null), 1000) // Repairs: text or missing
+          && optionalText(d.get('reasonForSelling', null), 1000) // Reason: text or missing
+          && d.status in ['active', 'sold']; // The status must be one of these two
       }
     }
 
     // USER PROFILES
-    match /users/{uid} {
-      allow read: if isUser(uid);
+    match /users/{uid} { // Rules for each user profile
+      allow read: if isUser(uid); // Only the person can read the profile
 
-      allow create: if isUser(uid)
-        && request.resource.data.keys().hasOnly([
-          'fullName', 'email', 'phone', 'city',
-          'emailVerified', 'createdAt'
+      allow create: if isUser(uid) // People can only create their own profile
+        && request.resource.data.keys().hasOnly([ // No other fields are allowed
+          'fullName', 'email', 'phone', 'city', // The personal details
+          'emailVerified', 'createdAt' // Verification status and date
         ])
-        && validProfile(request.resource.data)
-        && request.resource.data.get('emailVerified', false) == false
-        && request.resource.data.get(
-          'email', request.auth.token.email
-        ).lower() == request.auth.token.email.lower();
+        && validProfile(request.resource.data) // The details must be valid
+        && request.resource.data.get('emailVerified', false) == false // Nobody can claim to be verified
+        && request.resource.data.get( // The email in the profile,
+          'email', request.auth.token.email // or the login email when it is missing,
+        ).lower() == request.auth.token.email.lower(); // must be the email of the login
 
-      allow update: if isUser(uid)
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(['fullName', 'phone', 'city'])
-        && validProfile(request.resource.data);
+      allow update: if isUser(uid) // Only the person can change the profile
+        && request.resource.data.diff(resource.data) // Compares the new with the old version
+          .affectedKeys().hasOnly(['fullName', 'phone', 'city']) // Only these three fields can change
+        && validProfile(request.resource.data); // The new details must be valid
 
-      function validProfile(d) {
-        return text(d.fullName, 100)
-          && text(d.phone, 20)
-          && text(d.city, 50);
+      function validProfile(d) { // Checks name, phone and city
+        return text(d.fullName, 100) // Name: at most 100 letters
+          && text(d.phone, 20) // Phone: at most 20 letters
+          && text(d.city, 50); // City: at most 50 letters
       }
 
-      match /savedListings/{listingId} {
-        allow read, delete: if isUser(uid);
+      match /savedListings/{listingId} { // The phones this person saved
+        allow read, delete: if isUser(uid); // Only the person can read or remove them
 
-        allow create, update: if isUser(uid)
-          && request.resource.data.keys().hasOnly(['savedAt'])
-          && request.resource.data.savedAt == request.time;
+        allow create, update: if isUser(uid) // Only the person can save a phone
+          && request.resource.data.keys().hasOnly(['savedAt']) // Only the date is stored
+          && request.resource.data.savedAt == request.time; // The server sets the date
       }
     }
 
     // ORDERS
-    match /orders/{orderId} {
+    match /orders/{orderId} { // Rules for each order
 
       // Only the buyer and seller can read an order.
-      allow read: if isOrderParticipant(resource.data);
+      allow read: if isOrderParticipant(resource.data); // Only the buyer and seller can read it
 
       // A buyer can create an order for an active listing.
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly([
-          'listingId',
-          'listingTitle',
-          'listingPrice',
-          'listingPhotoUrl',
-          'buyerId',
-          'buyerName',
-          'sellerId',
-          'sellerName',
-          'status',
-          'receiptUrl',
-          'rejectReason',
-          'createdAt',
-          'updatedAt'
+      allow create: if signedIn() // The buyer must be signed in
+        && request.resource.data.keys().hasOnly([ // No other fields are allowed
+          'listingId', // Id of the listing
+          'listingTitle', // Name of the phone
+          'listingPrice', // Price of the phone
+          'listingPhotoUrl', // Photo of the phone
+          'buyerId', // Id of the buyer
+          'buyerName', // Name of the buyer
+          'sellerId', // Id of the seller
+          'sellerName', // Name of the seller
+          'status', // Status of the order
+          'receiptUrl', // Link to the receipt
+          'rejectReason', // Why a receipt was rejected
+          'createdAt', // When it was created
+          'updatedAt' // When it was last changed
         ])
-        && request.resource.data.buyerId == request.auth.uid
-        && request.resource.data.sellerId
-          != request.auth.uid
-        && request.resource.data.status == 'requested'
-        && request.resource.data.receiptUrl == null
-        && request.resource.data.rejectReason == null
-        && text(request.resource.data.listingId, 128)
-        && text(request.resource.data.listingTitle, 150)
-        && price(request.resource.data.listingPrice)
-        && optionalText(request.resource.data.listingPhotoUrl, 2048)
-        && text(request.resource.data.buyerName, 100)
-        && text(request.resource.data.sellerName, 100)
-        && request.resource.data.createdAt is int
-        && request.resource.data.updatedAt is int
-        && exists(
-          /databases/$(database)/documents/listings/$(request.resource.data.listingId)
+        && request.resource.data.buyerId == request.auth.uid // People can only order for themselves
+        && request.resource.data.sellerId // The seller
+          != request.auth.uid // must be somebody else
+        && request.resource.data.status == 'requested' // A new order starts as "requested"
+        && request.resource.data.receiptUrl == null // There is no receipt yet
+        && request.resource.data.rejectReason == null // There is no rejection yet
+        && text(request.resource.data.listingId, 128) // The listing id is short text
+        && text(request.resource.data.listingTitle, 150) // The title is short text
+        && price(request.resource.data.listingPrice) // The price is valid
+        && optionalText(request.resource.data.listingPhotoUrl, 2048) // The photo link is text or missing
+        && text(request.resource.data.buyerName, 100) // The buyer's name is short text
+        && text(request.resource.data.sellerName, 100) // The seller's name is short text
+        && request.resource.data.createdAt is int // The creation date is a number
+        && request.resource.data.updatedAt is int // The change date is a number
+        && exists( // This document must exist:
+          /databases/$(database)/documents/listings/$(request.resource.data.listingId) // the listing that is ordered
         )
-        && get(
-          /databases/$(database)/documents/listings/$(request.resource.data.listingId)
-        ).data.status == 'active'
-        && get(
-          /databases/$(database)/documents/listings/$(request.resource.data.listingId)
-        ).data.sellerId == request.resource.data.sellerId;
+        && get( // Reads this document:
+          /databases/$(database)/documents/listings/$(request.resource.data.listingId) // the listing that is ordered
+        ).data.status == 'active' // the phone must be for sale
+        && get( // Reads this document:
+          /databases/$(database)/documents/listings/$(request.resource.data.listingId) // the listing that is ordered
+        ).data.sellerId == request.resource.data.sellerId; // the seller must be the one in the listing
 
       // Only permitted status transitions and fields can be changed.
-      allow update: if isOrderParticipant(resource.data)
-        && request.resource.data.buyerId == resource.data.buyerId
-        && request.resource.data.sellerId == resource.data.sellerId
-        && request.resource.data.listingId == resource.data.listingId
-        && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly([
-            'status', 'receiptUrl', 'rejectReason', 'updatedAt'
+      allow update: if isOrderParticipant(resource.data) // Only the buyer and seller can change it
+        && request.resource.data.buyerId == resource.data.buyerId // The buyer stays the same
+        && request.resource.data.sellerId == resource.data.sellerId // The seller cannot be changed
+        && request.resource.data.listingId == resource.data.listingId // The listing stays the same
+        && request.resource.data.createdAt == resource.data.createdAt // The creation date stays the same
+        && request.resource.data.diff(resource.data) // Compares the new with the old version
+          .affectedKeys().hasOnly([ // Only these fields can change
+            'status', 'receiptUrl', 'rejectReason', 'updatedAt' // The fields that can change
           ])
-        && request.resource.data.updatedAt is int
-        && validOrderUpdate();
+        && request.resource.data.updatedAt is int // The change date is a number
+        && validOrderUpdate(); // The change of status must be allowed
 
-      allow delete: if false;
+      allow delete: if false; // Nobody can delete orders
 
-      function validOrderUpdate() {
-        let oldStatus = resource.data.status;
-        let newStatus = request.resource.data.status;
-        let changed = request.resource.data.diff(resource.data)
-          .affectedKeys();
+      function validOrderUpdate() { // Whether a change of status is allowed
+        let oldStatus = resource.data.status; // The status before
+        let newStatus = request.resource.data.status; // The status after
+        let changed = request.resource.data.diff(resource.data) // Compares the new with the old version
+          .affectedKeys(); // and lists the changed fields
 
-        return
+        return // Allowed in one of these cases:
           // Seller accepts or rejects a new request.
           (
-            isUser(resource.data.sellerId)
-            && oldStatus == 'requested'
-            && newStatus in ['accepted', 'rejected']
-            && changed.hasOnly(['status', 'updatedAt'])
+            isUser(resource.data.sellerId) // The seller
+            && oldStatus == 'requested' // when a request is waiting
+            && newStatus in ['accepted', 'rejected'] // accepts or rejects it
+            && changed.hasOnly(['status', 'updatedAt']) // and changes nothing else
           )
 
-          ||
+          || // or
 
           // Buyer cancels a pending request.
           (
-            isUser(resource.data.buyerId)
-            && oldStatus == 'requested'
-            && newStatus == 'cancelled'
-            && changed.hasOnly(['status', 'updatedAt'])
+            isUser(resource.data.buyerId) // The buyer
+            && oldStatus == 'requested' // when a request is waiting
+            && newStatus == 'cancelled' // cancels it
+            && changed.hasOnly(['status', 'updatedAt']) // and changes nothing else
           )
 
-          ||
+          || // or
 
           // Buyer uploads a receipt after acceptance or rejection.
           (
-            isUser(resource.data.buyerId)
-            && oldStatus in ['accepted', 'paymentRejected']
-            && newStatus == 'receiptUploaded'
-            && request.resource.data.receiptUrl is string
-            && request.resource.data.receiptUrl.size() > 0
-            && request.resource.data.rejectReason == null
-            && changed.hasOnly([
-              'status', 'receiptUrl', 'rejectReason', 'updatedAt'
+            isUser(resource.data.buyerId) // The buyer
+            && oldStatus in ['accepted', 'paymentRejected'] // after acceptance or a rejected receipt
+            && newStatus == 'receiptUploaded' // uploads a receipt
+            && request.resource.data.receiptUrl is string // with a link to the receipt
+            && request.resource.data.receiptUrl.size() > 0 // that is not empty
+            && request.resource.data.rejectReason == null // There is no rejection yet
+            && changed.hasOnly([ // and changes only these fields
+              'status', 'receiptUrl', 'rejectReason', 'updatedAt' // The fields that can change
             ])
           )
 
-          ||
+          || // or
 
           // Seller approves or rejects the uploaded receipt.
           (
-            isUser(resource.data.sellerId)
-            && oldStatus == 'receiptUploaded'
-            && newStatus in ['paymentApproved', 'paymentRejected']
-            && changed.hasOnly([
-              'status', 'rejectReason', 'updatedAt'
+            isUser(resource.data.sellerId) // The seller
+            && oldStatus == 'receiptUploaded' // when a receipt is waiting
+            && newStatus in ['paymentApproved', 'paymentRejected'] // approves or rejects it
+            && changed.hasOnly([ // and changes only these fields
+              'status', 'rejectReason', 'updatedAt' // The fields that can change
             ])
-            && (
-              newStatus == 'paymentApproved'
-              || (
-                request.resource.data.rejectReason is string
-                && request.resource.data.rejectReason.size() > 0
-                && request.resource.data.rejectReason.size() <= 500
+            && ( // and
+              newStatus == 'paymentApproved' // it is approved,
+              || ( // or
+                request.resource.data.rejectReason is string // there is a reason
+                && request.resource.data.rejectReason.size() > 0 // that is not empty
+                && request.resource.data.rejectReason.size() <= 500 // and not too long
               )
             )
           )
 
-          ||
+          || // or
 
           // Buyer confirms receiving the phone.
           (
-            isUser(resource.data.buyerId)
-            && oldStatus == 'paymentApproved'
-            && newStatus == 'completed'
-            && changed.hasOnly(['status', 'updatedAt'])
+            isUser(resource.data.buyerId) // The buyer
+            && oldStatus == 'paymentApproved' // when the payment is approved
+            && newStatus == 'completed' // marks the order as completed
+            && changed.hasOnly(['status', 'updatedAt']) // and changes nothing else
           );
       }
     }
