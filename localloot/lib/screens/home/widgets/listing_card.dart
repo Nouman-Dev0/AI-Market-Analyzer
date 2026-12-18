@@ -36,7 +36,7 @@ class ListingCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.055),
+                color: AppColors.shadow.withValues(alpha: 0.055),
                 blurRadius: 14,
                 offset: const Offset(0, 5),
               ),
@@ -122,7 +122,7 @@ class ListingCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(9),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.08),
+                              color: AppColors.shadow.withValues(alpha: 0.08),
                               blurRadius: 5,
                             ),
                           ],

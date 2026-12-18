@@ -1,4 +1,3 @@
-
 name: localloot # Name of the project
 description: "A smart marketplace for used phones with AI-assisted deal reports." # Short description
 publish_to: 'none' # Never published as a package
@@ -20,6 +19,7 @@ dependencies: # Packages the app uses
   material_ui: ^1.13.0 # The Material widgets
   url_launcher: ^6.3.3 # Opens the dialler and WhatsApp
   http: ^1.7.0 # Web requests
+  shared_preferences: ^2.5.3 # Saves the light/dark theme choice
 
   # Firebase
   firebase_core: ^5.2.0 # Firebase base package

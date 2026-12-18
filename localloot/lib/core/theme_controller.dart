@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart'; // Imports the widget basics (Element, WidgetsBinding)
+// Imports the widget basics (Element, WidgetsBinding)
 import 'package:material_ui/material_ui.dart'; // Imports ThemeMode
 import 'package:shared_preferences/shared_preferences.dart'; // Saves the choice on the phone
 

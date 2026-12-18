@@ -1,4 +1,3 @@
-
 import 'package:material_ui/material_ui.dart'; // Imports the Material design widgets
 import 'package:provider/provider.dart'; // Imports Provider, which shares app state with the screens
 
@@ -73,7 +72,7 @@ class _LoginScreenState extends State<LoginScreen> { // The changing state of th
       if (!mounted || !sent) return; // Stops if it failed or the screen was closed
 
       ScaffoldMessenger.of(context).showSnackBar( // Shows a message at the bottom
-        const SnackBar( // A short message at the bottom of the screen
+        SnackBar( // A short message at the bottom of the screen
           content: Text( // Shows a piece of text
             'Password reset email sent. Please check your inbox and spam folder.', // The text to show
           ),
@@ -111,7 +110,7 @@ class _LoginScreenState extends State<LoginScreen> { // The changing state of th
 
                   const SizedBox(height: 4), // Empty space, 4 high
 
-                  const Text( // Shows a piece of text
+                  Text( // Shows a piece of text
                     kTagline, // Shows the slogan
                     style: TextStyle(color: AppColors.textMuted), // Size, weight and colour of the text
                   ),
@@ -160,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> { // The changing state of th
                                 strokeWidth: 2, // Thickness of the line: 2
                               ),
                             )
-                          : const Text( // If not: shows a piece of text
+                          : Text( // If not: shows a piece of text
                               'Forgot Password?', // The text to show
                               style: TextStyle( // Size, weight and colour of the text
                                 color: AppColors.primary, // Colour: bright green
@@ -190,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> { // The changing state of th
                         builder: (_) => const SignupScreen(), // Builds the widget
                       ),
                     ),
-                    child: const Text( // Shows a piece of text
+                    child: Text( // Shows a piece of text
                       'New here? Create an account', // The text to show
                       style: TextStyle( // Size, weight and colour of the text
                         color: AppColors.primary, // Colour: bright green
